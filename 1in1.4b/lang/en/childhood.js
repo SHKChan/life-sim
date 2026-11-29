@@ -539,8 +539,8 @@
       cond: (g) => g.recall('edu') === 'vocational',
       text: 'Time to choose majors at vocational school. The employment rates of several popular majors were posted on the wall.',
       choices: [
-        { t: 'Auto repair or mechatronics, easy to find work', canon: true, fx: (g) => { g.remember('vocMajor', 'mech'); g.stat('健康', 1); g.info('Major', 'mechatronics'); }, res: 'From then on there was always oil under your fingernails that wouldn’t wash out. The first time you reassembled an engine and it started, you yelled out in the workshop.' },
-        { t: 'Nursing or early-childhood education', dev: 10, fx: (g) => { g.remember('vocMajor', 'care'); g.stat('人缘', 3); g.info('Major', 'nursing'); }, res: 'You learned to take blood pressure and give injections. The teacher said there would be more and more elderly people, and this field was short of workers.' },
+        { t: 'Auto repair or mechatronics, easy to find work', fx: (g) => { g.remember('vocMajor', 'mech'); g.stat('健康', 1); g.info('Major', 'mechatronics'); }, res: 'From then on there was always oil under your fingernails that wouldn’t wash out. The first time you reassembled an engine and it started, you yelled out in the workshop.' },
+        { t: 'Nursing or early-childhood education', fx: (g) => { g.remember('vocMajor', 'care'); g.stat('人缘', 3); g.info('Major', 'nursing'); }, res: 'You learned to take blood pressure and give injections. The teacher said there would be more and more elderly people, and this field was short of workers.' },
         { t: 'E-commerce livestreaming', dev: 15, fx: (g) => { g.remember('vocMajor', 'ecom'); g.stat('心情', 2); g.info('Major', 'e-commerce'); }, res: 'The first time you said “hey, everybody!” to the camera, you cracked up first.' },
         { t: 'Industrial robot maintenance', dev: 15, cond: (g) => g.s('学识') >= 40, fx: (g) => { g.remember('vocMajor', 'robot'); g.stat('学识', 3); g.info('Major', 'robot repair'); }, res: 'The robotic arm in the training room was taller than you. When you got it moving for the first time, the whole class applauded.' },
       ] },

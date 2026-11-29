@@ -1,5 +1,12 @@
 # 更新日志
 
+## 十四亿分之一 v2.1.13（2026-11-29）
+
+- 补齐英文版全部 27 个数据文件翻译（补全 `careers-jobs`、`youth`、`fate`、`legacy` 等新增文案，并把 `rarity.js`、`variety.js` 纳入 `langFiles.en`），补全 `lang/en/game.js` 结算布局（`endLayout`、`endDetailsLabel`、`endAfterActions`）与最新 `share.summary`。
+- 修复切换语言重载时 `lifetable.js` 和 `echo.js` 重复包裹钩子与监听器的问题（解决英文/繁体模式下死亡率翻倍及英文版混入中文死因）。
+- 统一英文文案剩余人民币金额换算为美元，修正片段拼接缺空格与粘连；修复图鉴与分享卡的 `学历`/`职业`/`天赋` 键名显示及 `note.js` 过劳死因匹配。
+- 同步繁体中文（`zh-TW`）的 `careers-jobs`、`youth`、`lifetable`、`echo`、`legacy`、`note`、`game.js` 与 `share/lang.zh-TW.js`。
+
 ## 十四亿分之一 v2.1.12（2026-11-24）
 
 - 首页保留“投胎”为唯一突出入口，“今日同命”改为默认收起的可选玩法，避免误认为重复按钮。

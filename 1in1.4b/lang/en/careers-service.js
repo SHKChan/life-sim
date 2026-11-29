@@ -53,7 +53,7 @@
       a40: 'On the new nurse\'s first shift, you go through the orders with her. She\'s so nervous she forgot her pen, so you hand her one.', b40: 'The specialist nursing clinic starts scheduling you. Someone brings a bag of used dressings and asks whether they changed them correctly.',
       a50: 'With fewer night shifts, you start mentoring. When turning a patient, you still ask first whether it hurts.', b50: 'You draw common care issues as diagrams for patients to take home. Many families fold the paper up neatly.' },
     { job: 'driver', title: 'This Load',
-      text: 'Dispatch adds a last-minute night run. Delivering it pays ¥1,200 more, but your eyelids are already heavy, and there\'s a stretch of mountain road ahead.',
+      text: 'Dispatch adds a last-minute night run. Delivering it pays $170 more, but your eyelids are already heavy, and there\'s a stretch of mountain road ahead.',
       a: 'Sleep first, even if it means one run fewer', b: 'Ask dispatch for a fixed daytime route',
       ar: 'You pull into a service area. After waking, you eat a bowl of noodles and leave at daybreak.', br: 'The rate on a fixed route is a little lower, but the loaders come to know you, and your time of getting home becomes predictable.',
       a40: 'There\'s now a cushion in the cab. You write each rest into your trip sheet and no longer gamble on the last drowsy hour.', b40: 'You\'ve run that route for years, and the warehouse keeper knows you\'ve arrived the moment he sees your plate. When holiday traffic jams up, someone even saves you a meal.',

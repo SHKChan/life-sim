@@ -223,10 +223,10 @@
   const liquid = (g) => CN.cash(g) + (Number(g.recall('invest')) || 0);
   const WISHES = {
     rich: [
-      { k: 'w100', t: 'Savings above ¥1.2 million', ok: (g) => liquid(g) >= 1.2e6 },
+      { k: 'w100', t: 'Savings above $170K', ok: (g) => liquid(g) >= 1.2e6 },
       { k: 'whouse', t: 'Own a home in your own name', ok: (g) => ['own', 'mortgage'].includes(g.recall('house')) },
       { k: 'wboss', t: 'Be your own boss once', ok: (g) => (['boss', 'shop'].includes(g.recall('job')) || (!!g.recall('tradeOwn') && !g.recall('retired'))) },
-      { k: 'w500', t: 'Net worth above ¥6 million before seventy', ok: (g) => g.age < 70 && CN.net(g) >= 6e6 },
+      { k: 'w500', t: 'Net worth above $850K before seventy', ok: (g) => g.age < 70 && CN.net(g) >= 6e6 },
       { k: 'wfree', t: 'Owe nobody anything after forty', ok: (g) => g.age >= 40 && !(Number(g.recall('debt')) > 0) && !!g.recall('money0') },
     ],
     proud: [
@@ -246,13 +246,13 @@
     none: [
       { k: 'w80', t: 'Live to eighty', ok: (g) => g.age >= 80 },
       { k: 'wmate', t: 'Have someone to talk to at sixty', ok: (g) => g.age >= 60 && g.recall('love') === 'married' },
-      { k: 'w50', t: 'Have ¥1.5 million by sixty', ok: (g) => g.age < 60 && liquid(g) >= 1.5e6 },
+      { k: 'w50', t: 'Have $210K by sixty', ok: (g) => g.age < 60 && liquid(g) >= 1.5e6 },
       { k: 'wfriends', t: 'Have friends everywhere by sixty', ok: (g) => g.age < 60 && g.s('人缘') >= 95 },
       { k: 'wgk', t: 'Meet a grandchild', ok: (g) => !!JY.byId.gk1 },
     ],
   };
   // 仅结算精简标题；游戏过程中的原文与年龄判定保留。
-  const SHORT_WISH = {"Net worth above ¥6 million before seventy":"Build a ¥6 million nest egg","Owe nobody anything after forty":"Owe no one money","Become a top figure in your trade before fifty-five":"Become a top figure in your trade","Keep the family harmonious before fifty":"Keep the family harmonious","Still be happy at sixty":"Still be happy","Find your own path before sixty-five":"Find your own path","Have someone to talk to at sixty":"Have someone to talk to","Have ¥1.5 million by sixty":"Save ¥1.5 million","Have friends everywhere by sixty":"Have friends wherever you go"};
+  const SHORT_WISH = {"Net worth above $850K before seventy":"Build an $850K nest egg","Owe nobody anything after forty":"Owe no one money","Become a top figure in your trade before fifty-five":"Become a top figure in your trade","Keep the family harmonious before fifty":"Keep the family harmonious","Still be happy at sixty":"Still be happy","Find your own path before sixty-five":"Find your own path","Have someone to talk to at sixty":"Have someone to talk to","Have $210K by sixty":"Save $210K","Have friends everywhere by sixty":"Have friends wherever you go"};
   const shortWish = (t) => SHORT_WISH[t] || t;
   const WISH_BY_ID = Object.fromEntries(Object.values(WISHES).flat().map((w) => [w.k, w]));
   const wishList = (g) => {
@@ -471,7 +471,7 @@
       let h = '';
       if (pending != null) {
         h += '<section class="album"><div class="section-h"><h2>Same-Fate Challenge</h2><span>A friend sent you a birth</span></div><div class="card"><p class="note">Click "Be Born" and you\'ll be born in the same place and the same family as your friend.'
-          + (pendingF ? ' Your friend has already lived out this life; the ending stays hidden until you finish yours and compare.' : 'Same starting point. See what kind of life you can make of it.') + '</p></div></section>';
+          + (pendingF ? ' Your friend has already lived out this life; the ending stays hidden until you finish yours and compare.' : ' Same starting point. See what kind of life you can make of it.') + '</p></div></section>';
       }
       const E0 = JY.engine && JY.engine.get && JY.engine.get();
       if (!(E0 && E0.L)) {

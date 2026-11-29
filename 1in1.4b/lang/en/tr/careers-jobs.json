@@ -24,9 +24,9 @@
   "合作社技术员": "Co-op technician",
   "养殖技术员": "Livestock technician",
   "种植技术员": "Growing technician",
-  "学徒": "apprentice",
-  "自己做": "on your own",
-  "培训后做": "after training",
+  "学徒": " apprentice",
+  "自己做": "Work for yourself: ",
+  "培训后做": "Train to become: ",
   "成功花 ": "If it works, it costs ",
   "，失败花 ": "; if not, ",
   "；不够要借。做成后": "; you borrow what you lack. Once it works, ",
@@ -35,7 +35,7 @@
   "做起。第一笔账记在新本子上，收入要靠每天的活慢慢攒。": ". The first entry goes into a new ledger, and income builds up slowly, job by job.",
   "打零工": "odd jobs",
   "试了一阵，发现条件还没备齐。你付了试学和材料的钱，先回到原来的路上。": "After a trial run, you find you're not ready. You pay for the trial lessons and materials, then go back to your old path.",
-  "转做养老护理（培训 ¥3,000，": "Switching to elder care (training ¥3,000, ",
+  "转做养老护理（培训 ¥3,000，": "Switching to elder care (training $430, ",
   "）": ")",
   "你学会了翻身、移位和照护记录。活累，人会认真叫你的名字。": "You learn to turn and move patients and keep care records. The work is tiring, but people call your name with real warmth.",
   "老客户的订单变少了，新合同又要求人手驻点。你做了二十年这一行，想过把经验带到别的地方去。": "Old clients are ordering less, and new contracts want people on site. After twenty years in this trade, you've thought about taking your experience elsewhere.",
@@ -46,5 +46,7 @@
   "中年新入的这一行，终于有人介绍回头客来。你没有急着扩张，先把这一次的活做完。": "In this trade you entered in mid-life, someone finally sends a repeat customer your way. You don't rush to expand; you finish this job first.",
   "从入行到熟手": "From newcomer to old hand",
   "当年试过的那条路没走成，试学的本子还留着。后来遇到要入行的人，你知道该先问清哪些事。": "The path you tried back then didn't work out, but your trial notebook is still around. When you meet someone entering the trade, you know what to ask first.",
-  "入行时最怕报错价，如今你能把材料、工时和交付都讲明白。有老客开始直接找你。": "When you started, you feared quoting the wrong price. Now you can lay out materials, hours and delivery clearly, and old customers start asking for you directly."
+  "入行时最怕报错价，如今你能把材料、工时和交付都讲明白。有老客开始直接找你。": "When you started, you feared quoting the wrong price. Now you can lay out materials, hours and delivery clearly, and old customers start asking for you directly.",
+  "货车司机": "Truck driver",
+  "外卖骑手": "Delivery rider"
 }

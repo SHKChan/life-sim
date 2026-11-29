@@ -43,7 +43,7 @@
     if (/^zh/.test(JY.LANG || lang) || typeof t !== 'string' || !t) return t;
     return t.replace(/[ \u00a0]{2,}/g, ' ').replace(/ +([,.;:!?)”’])/g, '$1').replace(/([(“]) +/g, '$1').replace(/\.\s*\./g, '.')
       .replace(/([a-z])([A-Z][a-z])/g, '$1 $2')
-      .replace(/([a-z][.!?])([A-Z][a-z])/g, '$1 $2')
+      .replace(/([a-z0-9”’"'][.!?])([A-Z“‘])/g, '$1 $2')
       .replace(/(^|[.!?]\s+|[\[\]]\s*)([a-z])/g, (m, a, b) => a + b.toUpperCase()).trim();
   };
   JY.setLang = (l) => {

@@ -24,7 +24,7 @@
     return base(age) * m;
   };
   JY.LIFETABLE = { base, hazard, causeOf };
-  const prev = G.engine.yearEnd;
+  const prev = G.engine._baseYearEnd || (G.engine._baseYearEnd = G.engine.yearEnd);
   G.engine.yearEnd = (g, age) => {
     if (prev) prev(g, age);
     const L = JY.engine.get().L;

@@ -138,7 +138,7 @@
   };
   const buyTier = (g) => Math.min(tierNow(g), 4);
   const buyPlace = (g) => (tierNow(g) <= 4 ? here(g) : g.recall('city') + '’s outlying county town');
-  const dealRes = (g, d, head) => head + 'Total price ' + CN.fmt(d.price * 1e4) + ', down payment ' + CN.fmt(d.down) + ': '
+  const dealRes = (g, d, head) => head + ': total price ' + CN.fmt(d.price * 1e4) + ', down payment ' + CN.fmt(d.down) + ': '
     + (married(g) ? 'You two' : 'You') + ' put in ' + CN.fmt(d.mine)
     + (d.fam ? ', ' + (married(g) ? 'both sets of parents' : parentWord(g)) + 'gave ' + CN.fmt(d.fam) : '')
     + (d.borrow >= 1000 ? ', and relatives lent you ' + CN.fmt(d.borrow) : '') + '. The mortgage payment is ' + CN.fmt(d.month) + '. ';
@@ -390,6 +390,9 @@
         { t: (g) => 'Learn a trade from a master (apprentice pay $360 a month; once qualified, ' + CN.jobLine(g, 'worker', null, 6) + ')', dev: 15,
           fx: (g) => { const s = CN.pick(['cook', 'auto', 'hair', 'elec']); g.remember('skill', s); CN.setJob(g, { cook: 'restaurant', auto: 'mechanic', hair: 'beauty', elec: 'electrician' }[s], { cook: 'Apprentice cook', auto: 'Auto repair apprentice', hair: 'Hairdressing apprentice', elec: 'Electrician apprentice' }[s]); },
           res: 'An apprentice makes only $360 a month, and your master has a temper. You are the last to leave every day.' },
+        { t: (g) => 'Get a driving license and haul freight (' + CN.jobLine(g, 'driver', 3) + ')', dev: 10,
+          fx: (g) => { CN.pay(g, 3000); CN.setJob(g, 'driver', 'Truck driver'); CN.goCity(g, 3); g.move('road', g.recall('workCity') + ' · Freight station'); g.stat('健康', -1); },
+          res: (g) => 'It took two tries to pass the license test. On your first long-haul run, you ate a cup of instant noodles alone at a highway rest stop. If you push hard,' + payWord(g) + '. ' },
       ] }),
 
     /* ================= 19 岁 ================= */
@@ -445,15 +448,15 @@
     dec({ id: 'y_work20', age: 20, t: 'A Different Way to Live', loc: 'factory', cond: (g) => working(g) && !g.recall('army'),
       text: (g) => (g.recall('workStyle') === 'study' ? 'The certificate you earned gives you a chance to switch jobs. ' : 'Orders at the factory are shrinking, and a few robotic arms have appeared on the shop floor. ') + 'Right now you are on the job' + payWord(g) + '. ',
       choices: [
-        { t: (g) => 'Learn a trade so you do not depend on the assembly line (apprenticeship fee $700; once qualified, ' + CN.jobLine(g, 'worker', null, 4) + ')', canon: true, cond: (g) => !g.recall('skill'),
+        { t: (g) => 'Learn a trade so you do not depend on the assembly line (apprenticeship fee $700; once qualified, ' + CN.jobLine(g, 'worker', null, 4) + ')', cond: (g) => !g.recall('skill'),
           fx: (g) => { const s = CN.pick(['cook', 'auto', 'hair', 'elec']); g.remember('skill', s); CN.pay(g, 5000); CN.setJob(g, { cook: 'restaurant', auto: 'mechanic', hair: 'beauty', elec: 'electrician' }[s], { cook: 'Cook', auto: 'Auto mechanic', hair: 'Hairdresser', elec: 'Electrician' }[s]); g.stat('事业', 4); },
           res: 'You pay $700 to become an apprentice. Half a year later, your master says you can set up on your own.' },
         { t: (g) => 'Go and deliver food (' + CN.jobLine(g, 'rider', 1) + ')', dev: 10, cond: (g) => g.recall('job') !== 'rider',
           fx: (g) => { CN.setJob(g, 'rider', 'Delivery rider'); CN.goCity(g, 1); g.move('metro', g.recall('workCity') + ' · Urban village'); g.stat('健康', -3); },
           res: (g) => 'You ride twelve hours a day,' + payWord(g) + ', and your knees start to ache.' },
-        { t: (g) => 'Learn to livestream (equipment $430, ' + CN.jobLine(g, 'creator') + ')', dev: 20, check: ['人缘', 50],
-          fx: (g) => { CN.pay(g, 3000); CN.setJob(g, 'creator', 'Livestreamer'); g.stat('心情', 3); }, res: 'The ring light and sound card cost $430. People watch your videos of daily life at the factory, and in the first month the tips cover your rent.',
-          fail: { fx: (g) => { CN.pay(g, 3000); g.stat('心情', -4); }, res: 'The equipment costs $430. Your livestream often has only three viewers, and one of them is your mom.' } },
+        { t: 'Stay in this trade and work toward becoming a master hand', canon: true,
+          fx: (g) => { g.remember('stayCity', true); g.remember('workStyle', 'save'); g.stat('事业', 4); },
+          res: 'You stay put. Another year passes, and the senior hand mentoring you teaches you a few trade secrets; your pay stub gets a little thicker.' },
         { t: (g) => 'Go home and help the family (' + CN.jobLine(g, rural(g) ? 'farmer' : 'shop', rural(g) ? 5 : 4) + ')', dev: 10,
           fx: (g) => { goBack(g); g.remember('backHome', 'early'); CN.setJob(g, rural(g) ? 'farmer' : 'shop', rural(g) ? 'Farms, with odd jobs in the off season' : 'Helps out in the family shop'); g.stat('心情', 3); },
           res: 'The day you come back, the road outside the house has just been paved with concrete. You earn less, but the food is hot.' },
@@ -699,7 +702,7 @@
     dec({ id: 'y_startup', age: 27, t: 'Startup', loc: 'office', cond: (g) => working(g) && (g.recall('uniSide') === 'project' || g.recall('family') === 'rich' || g.s('事业') >= 45),
       text: (g) => 'An old classmate comes to you with an idea and needs only a partner. They want you to put in ' + CN.fmt(Math.min(100000, r1000(cash(g) * 0.7))) + ' for a stake.',
       choices: [
-        { t: 'Quit and start a business with partners', hint: (g) => 'Invest ' + CN.fmt(Math.min(100000, r1000(cash(g) * 0.7))) + '; failure adds ¥200,000 more in debt, success makes you the boss.', dev: 25, check: ['事业', 50], fx: (g) => { CN.withdraw(g); CN.pay(g, Math.min(100000, r1000(cash(g) * 0.7))); g.remember('startup', 'ok'); CN.setJob(g, 'boss', 'Startup partner'); g.stat('健康', -4); }, res: 'In the third year, the company gets funding. You treat everyone to barbecue.', fail: { fx: (g) => { CN.withdraw(g); CN.pay(g, Math.min(100000, r1000(cash(g) * 0.7))); g.remember('startup', 'fail'); g.remember('debt', debtW(g) + 20); g.stat('心情', -8); }, res: 'You hold on for two years, then the company is gone. The money you put in is lost, and you owe another $29,000. Your old classmate treats you to a meal, and neither of you says much.' } },
+        { t: 'Quit and start a business with partners', hint: (g) => 'Invest ' + CN.fmt(Math.min(100000, r1000(cash(g) * 0.7))) + '; failure adds $29,000 more in debt, success makes you the boss.', dev: 25, check: ['事业', 50], fx: (g) => { CN.withdraw(g); CN.pay(g, Math.min(100000, r1000(cash(g) * 0.7))); g.remember('startup', 'ok'); CN.setJob(g, 'boss', 'Startup partner'); g.stat('健康', -4); }, res: 'In the third year, the company gets funding. You treat everyone to barbecue.', fail: { fx: (g) => { CN.withdraw(g); CN.pay(g, Math.min(100000, r1000(cash(g) * 0.7))); g.remember('startup', 'fail'); g.remember('debt', debtW(g) + 20); g.stat('心情', -8); }, res: 'You hold on for two years, then the company is gone. The money you put in is lost, and you owe another $29,000. Your old classmate treats you to a meal, and neither of you says much.' } },
         { t: 'Keep working for others', hint: (g) => CN.jobLine(g, g.recall('job') || 'office') + ', without putting in start-up capital.', canon: true, fx: (g) => { g.remember('startup', 'no'); g.stat('心情', 1); }, res: 'Later you see the company’s name in the news.' },
       ] }),
     dec({ id: 'y_burnout27', age: 27, t: 'Overtime', loc: 'office', cond: (g) => ['tech', 'office', 'doctor', 'boss'].includes(g.recall('job')),
@@ -750,7 +753,7 @@
       text: (g) => {
         const d = deal(g, buyTier(g), married(g) ? 0.7 : 0.45);
         return (married(g) ? 'Your landlord is selling the flat and tells you to move out within three months. ' : 'On your own in ' + here(g) + ', you have saved up ' + CN.fmt(cash(g)) + '. The agent says prices are the lowest in ten years. ')
-          + (married(g) ? 'a small two-bedroom flat' : 'A one-bedroom flat: ') + 'Total price ' + CN.fmt(d.price * 1e4) + ', down payment ' + CN.fmt(d.down) + '. ';
+          + (married(g) ? 'a small two-bedroom flat' : 'a one-bedroom flat') + ': total price ' + CN.fmt(d.price * 1e4) + ', down payment ' + CN.fmt(d.down) + '. ';
       },
       choices: houseChoices((g) => (married(g) ? 1 : 0.7), (g) => (married(g) ? 0.7 : 0.45), 'a bigger one', 'a smaller one') }),
     dec({ id: 'y_parents29', age: 29, t: 'Mom and Dad', loc: 'home', cond: (g) => parentAlive(g) && !withParents(g) && !g.recall('parentsIn'),

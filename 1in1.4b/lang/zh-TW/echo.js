@@ -36,7 +36,7 @@
   };
 
   const bonusChecks = new WeakSet();
-  const oddsMod = GAME.engine.oddsMod;
+  const oddsMod = GAME.engine._baseOddsMod || (GAME.engine._baseOddsMod = GAME.engine.oddsMod);
   GAME.engine.oddsMod = (g, chk) => (oddsMod ? Number(oddsMod(g, chk)) || 0 : 0)
     + (bonusChecks.has(chk) && active(g, 'self') ? 8 : 0);
   const add = (id, k, choice) => {
@@ -122,8 +122,12 @@
       const summary = document.querySelector('.end-echo > summary .note');
       if (ok && summary) summary.textContent = k ? '已選擇' : '可選';
     };
-    document.addEventListener('change', (e) => { if (e.target.dataset.echoSource) update(e.target.dataset.echoSource, e.target.value); });
-    document.addEventListener('click', (e) => { const el = e.target.closest('[data-echo-clear]'); if (el) update(el.dataset.echoClear, ''); });
+    JY._echoUpdate = update;
+    if (!JY._echoBound) {
+      JY._echoBound = true;
+      document.addEventListener('change', (e) => { if (e.target.dataset.echoSource && JY._echoUpdate) JY._echoUpdate(e.target.dataset.echoSource, e.target.value); });
+      document.addEventListener('click', (e) => { const el = e.target.closest('[data-echo-clear]'); if (el && JY._echoUpdate) JY._echoUpdate(el.dataset.echoClear, ''); });
+    }
   }
   JY.ECHO = { ECHOES, active, consume, select, sourceOf };
 })();

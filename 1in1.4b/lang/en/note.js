@@ -10,7 +10,7 @@
     options: (life) => {
       const out = ['It was hard work.', 'This life was worth it.', 'Next life, live differently.', 'Thank you all.', 'No regrets.', 'I should have rested earlier.'];
       if (life.snap && life.snap.kids > 0) out.push('Eat well and live well.');
-      if (/过劳/.test(life.cause || '')) out.push('Next life, leave more time for myself.');
+      if (/过劳|過勞|overwork/i.test(life.cause || '')) out.push('Next life, leave more time for myself.');
       else if (life.wish && life.wish.every((w) => w.ok)) out.push('I did everything I wanted to do, and did it properly.');
       else if (life.to - life.born >= 90) out.push('I\'ve seen so many springs. That\'s enough.');
       return out;

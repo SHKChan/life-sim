@@ -18,7 +18,7 @@
     if (!active(g, k) || !ECHOES[k]) return;
     g.remember('echoUsed', true);
     if (typeof id === 'string') g.remember('echoUse', { id, age: g.age, k });
-    g.info('Echoes of a Past Life', ECHOES[k].t + '(used)');
+    g.info('Echoes of a Past Life', ECHOES[k].t + ' (used)');
     g.log('The words your past life left behind: this time you acted on them: ' + ECHOES[k].t + '.', 'auto');
   };
   const generate = JY.GENERATE;
@@ -30,13 +30,13 @@
     delete al.echoOffers;
     if (saveAlbum(al) && known(k) && !result.me.mem.seedFrom) {
       result.me.mem.echoCarry = k;
-      result.me.info = Object.assign({}, result.me.info, { 'Echoes of a Past Life': ECHOES[k].t + '(pending)' });
+      result.me.info = Object.assign({}, result.me.info, { 'Echoes of a Past Life': ECHOES[k].t + ' (pending)' });
     }
     return result;
   };
 
   const bonusChecks = new WeakSet();
-  const oddsMod = GAME.engine.oddsMod;
+  const oddsMod = GAME.engine._baseOddsMod || (GAME.engine._baseOddsMod = GAME.engine.oddsMod);
   GAME.engine.oddsMod = (g, chk) => (oddsMod ? Number(oddsMod(g, chk)) || 0 : 0)
     + (bonusChecks.has(chk) && active(g, 'self') ? 8 : 0);
   const add = (id, k, choice) => {
@@ -50,7 +50,7 @@
   };
   ['y_worker22', 'y_last34', 'm_42_labor', 'm_42_none'].forEach((id) => add(id, 'craft', {
     t: 'Echo: Start as an electrician\'s apprentice', dev: 15,
-    hint: 'Costs ¥3,000, Career −3; become an electrician\'s apprentice. One use only, no borrowing.',
+    hint: 'Costs $430, Career −3; become an electrician\'s apprentice. One use only, no borrowing.',
     cond: (g) => g.age >= 18 && !!g.recall('money0') && CN.cash(g) >= 3000 && !g.recall('skill'),
     fx: (g) => { CN.pay(g, 3000); g.remember('skill', 'elec'); CN.setJob(g, 'electrician', 'Electrician\'s apprentice'); g.remember('lifePath', 'work'); g.stat('事业', -3); JY.ECHO.consume(g, id); },
     res: 'You pay the fee and start with learning wires and putting away tools. The master doesn\'t praise your cleverness, only says that if you\'re willing to learn slowly, you can stay.',
@@ -122,8 +122,12 @@
       const summary = document.querySelector('.end-echo > summary .note');
       if (ok && summary) summary.textContent = k ? 'Chosen' : 'Optional';
     };
-    document.addEventListener('change', (e) => { if (e.target.dataset.echoSource) update(e.target.dataset.echoSource, e.target.value); });
-    document.addEventListener('click', (e) => { const el = e.target.closest('[data-echo-clear]'); if (el) update(el.dataset.echoClear, ''); });
+    JY._echoUpdate = update;
+    if (!JY._echoBound) {
+      JY._echoBound = true;
+      document.addEventListener('change', (e) => { if (e.target.dataset.echoSource && JY._echoUpdate) JY._echoUpdate(e.target.dataset.echoSource, e.target.value); });
+      document.addEventListener('click', (e) => { const el = e.target.closest('[data-echo-clear]'); if (el && JY._echoUpdate) JY._echoUpdate(el.dataset.echoClear, ''); });
+    }
   }
   JY.ECHO = { ECHOES, active, consume, select, sourceOf };
 })();

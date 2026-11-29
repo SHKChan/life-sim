@@ -9,7 +9,7 @@
     options: (life) => {
       const out = ['辛苦了。', '这辈子，值。', '下辈子，换个活法。', '谢谢你们。', '没什么遗憾。', '早点歇一歇就好了。'];
       if (life.snap && life.snap.kids > 0) out.push('你们好好吃饭，好好过日子。');
-      if (/过劳/.test(life.cause || '')) out.push('下辈子，给自己多留点时间。');
+      if (/过劳|過勞|overwork/i.test(life.cause || '')) out.push('下辈子，给自己多留点时间。');
       else if (life.wish && life.wish.every((w) => w.ok)) out.push('想做的事，都认真做过了。');
       else if (life.to - life.born >= 90) out.push('看过这么多春天，够了。');
       return out;

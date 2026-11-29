@@ -190,7 +190,7 @@
       + '<p><b>河南周口 · 农村 · 工人家庭</b>，2026 年出生。</p>'
       + '<p>十五岁，中考差了几分，你去了县里的职高学汽修。二十七岁，在大城市租着房，要不要回老家，你选了留下。五十四岁，体检单上一排红箭头，医生说再不歇就晚了。</p>'
       + '<p class="note">结局：<b>负重前行</b> · 享年 79 岁。留言：下辈子，给自己多留点时间。</p></div></section>';
-    const row = (name, n, total) => '<div class="alb-row"><span>' + esc(name) + '</span><span class="bar"><i style="width:' + Math.round(100 * Math.min(1, n / total)) + '%"></i></span><b>' + n + ' / ' + total + '</b></div>';
+    const row = (name, n, total) => '<div class="alb-row"><span>' + esc(JY.t ? JY.t(name) : name) + '</span><span class="bar"><i style="width:' + Math.round(100 * Math.min(1, n / total)) + '%"></i></span><b>' + n + ' / ' + total + '</b></div>';
     const got = ACH.filter((a) => al.ach[a.id]);
     return ch + '<section class="album"><details class="card life-album"><summary>人生图鉴<span class="note">查看走过的人生 · 记录会一直保留</span></summary><div class="album-content">'
       + row('投胎过的省份', Object.keys(al.provs).length, PROV_N)

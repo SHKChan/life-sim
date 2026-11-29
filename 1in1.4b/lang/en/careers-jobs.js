@@ -15,7 +15,13 @@
   };
   const staff = { restaurant: 'Restaurant cook', beauty: 'Barber', grocery: 'Store clerk', mechanic: 'Auto repair hand', parcel: 'Parcel station clerk', cooperative: 'Co-op technician', livestock: 'Livestock technician', grower: 'Growing technician' };
   const title = (g, own) => own ? defs[pick(g, own)][0] : staff[pick(g, own)] || defs[pick(g, own)][0];
-  const set = (g, own) => { const k = pick(g, own); CN.setJob(g, k, title(g, own) + (g.age < 18 ? 'apprentice' : '')); g.remember('tradeOwn', !!own); g.remember('lifePath', 'work'); };
+  const set = (g, own) => {
+    const sd = Math.abs(Number(g.recall('seed')) || 0);
+    if (!own && g.age >= 18 && sd % 5 < 2 && !['restaurant', 'beauty', 'grocery', 'mechanic', 'parcel'].includes(g.recall('job'))) {
+      const dr = sd % 2 === 0;
+      CN.setJob(g, dr ? 'driver' : 'rider', dr ? 'Truck driver' : 'Delivery rider'); g.remember('tradeOwn', false); g.remember('lifePath', 'work'); return;
+    }
+    const k = pick(g, own); CN.setJob(g, k, title(g, own) + (g.age < 18 ? ' apprentice' : '')); g.remember('tradeOwn', !!own); g.remember('lifePath', 'work'); };
   const byId = (id) => JY.LIFE_NODES.find((n) => n.id === id);
   const spend = (g, fee) => {
     if (!g.recall('money0')) { g.stat('财富', -1); return; }
@@ -24,7 +30,7 @@
     CN.pay(g, Math.min(have, fee));
   };
   const entry = (own, cost) => ({
-    t: (g) => (own ? 'on your own' : 'after training') + title(g, own), dev: 15,
+    t: (g) => (own ? 'Work for yourself: ' : 'Train to become: ') + title(g, own), dev: 15,
     hint: (g) => 'If it works, it costs ' + CN.fmt(cost) + '; if not, ' + CN.fmt(Math.round(cost / 3)) + '; you borrow what you lack. Once it works, ' + CN.jobLine(g, pick(g, own)) + '.',
     check: [own ? '事业' : '学识', own ? 42 : 35],
     fx: (g) => { spend(g, cost); set(g, own); g.remember('tradeEntry', pick(g, own)); g.stat('事业', 2); },
@@ -52,7 +58,7 @@
     // 同一转折最多一个 AI 出口：保留跟着学，另一个出口交给手艺。
     ai.choices[1] = entry(false, 5000);
     const care = ai.choices[2];
-    care.t = (g) => 'Switching to elder care (training ¥3,000, ' + CN.jobLine(g, 'eldercare') + ')';
+    care.t = (g) => 'Switching to elder care (training $430, ' + CN.jobLine(g, 'eldercare') + ')';
     care.fx = (g) => { CN.pay(g, 3000); CN.setJob(g, 'eldercare', 'Elder care aide'); g.remember('aiMove', 'care'); };
     care.res = 'You learn to turn and move patients and keep care records. The work is tiring, but people call your name with real warmth.';
   }

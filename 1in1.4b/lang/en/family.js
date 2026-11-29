@@ -56,7 +56,7 @@
       choices: [
         { t: 'Bring a bowl of hot soup and send the child to bed early', canon: true, fx: (g) => { g.remember('familyExam', 'rest'); g.stat('人缘', 2); }, res: 'You don\'t ask about rankings. The child finishes the soup and turns off the desk lamp.' },
         { t: 'Sort out the wrong answers together', dev: 10, fx: (g) => { g.remember('familyExam', 'sort'); g.stat('学识', 1); }, res: 'You explain what you can, and circle the rest to ask the teacher. You sort them into three piles, and a patch of the desk is finally clear.' },
-        { t: 'Sign up for a pre-exam small class (¥3,000)', dev: 10, cond: (g) => hasCash(g, 3000), fx: (g) => { CN.pay(g, 3000); g.remember('familyExam', 'class'); g.stat('心情', -1); }, res: 'The weekends now include an extra pick-up run. You wait at the school gate, and the water in your thermos goes cold.' },
+        { t: 'Sign up for a pre-exam small class ($430)', dev: 10, cond: (g) => hasCash(g, 3000), fx: (g) => { CN.pay(g, 3000); g.remember('familyExam', 'class'); g.stat('心情', -1); }, res: 'The weekends now include an extra pick-up run. You wait at the school gate, and the water in your thermos goes cold.' },
       ] },
     { id: 'e_family_exam_echo', y: Y, minAge: 36, maxAge: 67, t: 'After Filling in Applications', auto: true, always: true, echoOf: ['e_family_exam', 'e_m_kid_gaokao'],
       cond: (g) => kid(g) && !!g.recall('familyExam') && !!g.recall('kidUni') && g.since('kidUni') >= 1,
@@ -72,13 +72,13 @@
       text: (g) => kw(g) + ' sends you a pay slip.' + (g.recall('kidUni') === 'none' ? 'The apprenticeship has just ended and the toolbox isn\'t complete yet.' : 'After rent comes out of the probation-period wage, only a little is left.') + 'The child says they want to try another half year, and you stare at the transfer page for a while.',
       choices: [
         { t: 'Hear the plan first and help work out the numbers', canon: true, fx: (g) => { g.remember('familyWork', 'budget'); g.stat('人缘', 2); }, res: 'Rent, food, transport: you write them down one by one. In the end you agree to talk once a month and get life steady first.' },
-        { t: 'Transfer ¥6,000 as a half-year cushion', dev: 10, cond: (g) => hasCash(g, 6000), fx: (g) => { CN.pay(g, 6000); g.remember('familyWork', 'support'); }, res: 'In the transfer note you write "eat well". After a moment, the child replies with a single "OK".' },
+        { t: 'Transfer $850 as a half-year cushion', dev: 10, cond: (g) => hasCash(g, 6000), fx: (g) => { CN.pay(g, 6000); g.remember('familyWork', 'support'); }, res: 'In the transfer note you write "eat well". After a moment, the child replies with a single "OK".' },
         { t: 'Let the child manage alone first', dev: 10, fx: (g) => { g.remember('familyWork', 'alone'); g.stat('人缘', -1); }, res: 'You say everyone\'s like this when young. After hanging up, you check that city\'s weather for today.' },
       ] },
     { id: 'e_family_work_echo', y: Y, minAge: 41, maxAge: 67, t: 'Getting Through the Probation Period', auto: true, always: true, echoOf: 'e_family_first_work',
       cond: (g) => kid(g) && !!g.recall('familyWork') && g.since('familyWork') >= 2,
       fx: (g) => { if (g.recall('familyWork') !== 'alone') g.stat('心情', 2); },
-      text: (g) => ({ budget: 'The child moves to a cheaper room and for the first time saves emergency money. Now it\'s the child\'s turn to urge you to set a little aside for yourself.', support: 'The child transfers the ¥6,000 back and sends a box of local snacks as well. You don\'t send it back, and eat every bite with care.', alone: 'The child later gets life steady, but seldom tells you about difficulties now. You take the initiative to call and ask how well they\'ve been eating lately.' }[g.recall('familyWork')]) },
+      text: (g) => ({ budget: 'The child moves to a cheaper room and for the first time saves emergency money. Now it\'s the child\'s turn to urge you to set a little aside for yourself.', support: 'The child transfers the $850 back and sends a box of local snacks as well. You don\'t send it back, and eat every bite with care.', alone: 'The child later gets life steady, but seldom tells you about difficulties now. You take the initiative to call and ask how well they\'ve been eating lately.' }[g.recall('familyWork')]) },
 
     { id: 'e_family_no_wedding', y: Y, minAge: 40, maxAge: 64, t: 'The Child\'s Plan', always: true,
       cond: (g) => kid(g) && ka(g) === 26 && !g.recall('kidWed') && !g.recall('grandkids') && !!g.recall('kidCity') && (Number(g.recall('seed')) || 0) % 4 === 0,

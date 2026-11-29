@@ -10,6 +10,7 @@
     titleHtml: '1 in <i>1.4</i> Billion',
     intro: 'This year, about nine million babies are born in China. You are one of them. Your province, city or village, and your family are random, weighted by the real population. The rest of your life is up to you.',
     freshLine: 'You only get one life. Click once and see where you land.',
+    endDetailsLabel: 'Show the full life record',
     year: 'Year',
     world: 'world',
     idcard: 'Life record',
@@ -55,6 +56,17 @@
     cardFooter: '1 in 1.4 Billion · Where would you be born?',
     qrCaption: 'Scan or open the link to live a life in China',
     sharePlaceholder: 'e.g. If I could do it again, I’d still pick this city.',
+    endLayout: (l, u) => {
+      const { esc } = u, age = l.to - l.born;
+      const death = JY.GAME.share.story(l).death;
+      return '<main class="end end-compact"><section class="life-hero"><div class="life-person"><canvas class="px" data-portrait="' + esc(l.id) + '" data-age="' + age + '"></canvas><div><p class="life-eyebrow">Life Record</p><h1>' + esc(l.name) + '</h1><p class="note">' + l.born + '–' + l.to + ' · Lived to ' + age + '</p><p class="note">' + esc(death) + '</p></div></div>'
+        + '<div class="life-ending"><p class="life-eyebrow">This Life’s Ending</p><h2>' + esc(l.end ? l.end.t : 'The curtain falls on this life') + '</h2><p>' + esc(l.end ? l.end.d : l.review || 'You lived this life with care.') + '</p></div>'
+        + '<blockquote class="life-quote" data-end-quote>“' + esc(l.note || l.words || '') + '”</blockquote></section>'
+        + u.primaryActions + '<div class="end-options"><details class="card end-records" open><summary>Records of this life' + ((l.fresh || []).length || (l.newAch || []).length ? '<span class="note">New records</span>' : '') + '</summary><div class="end-record-content">' + u.records + u.secondaryActions + '</div></details>'
+        + '<div class="end-preparation">' + (JY.GAME.endPreparation ? JY.GAME.endPreparation(l, u) : '') + '<details class="card end-message"><summary>Leave a line for this life<span class="note">Optional</span></summary>' + u.note + '</details></div></div>'
+        + JY.GAME.endAfterActions(l, u) + '</main>';
+    },
+    endAfterActions: () => '<aside class="next-life"><span>Want to try a wuxia life next?</span><a href="../jianghuyimeng/">Try Jianghu Dream →</a></aside>',
   });
   G.engine.healthDeath = 'died in hospital after a long illness';
   G.engine.naturalDeath = 'died peacefully of old age';
@@ -78,7 +90,7 @@
     story: (l) => ({ end: l.end,
       death: l.cause === G.engine.naturalDeath ? (l.to - l.born >= 80 ? 'Died peacefully of old age' : 'Passed away peacefully') + (l.deathLoc ? ' · ' + l.deathLoc : '') : [l.cause, l.deathLoc].filter(Boolean).join(' · '),
       residence: l.info && l.info['住处'], badges: [],
-      wishes: (l.wish || []).filter((w) => w && typeof w.t === 'string' && w.t).slice(0, 3).map((w) => (w.ok ? 'Fulfilled · ' : 'Still wished for · ') + w.t) }),
+      wishes: (l.wish || []).filter((w) => w && typeof w.t === 'string' && w.t).slice(0, 3).map((w) => (w.ok ? 'Fulfilled · ' : 'Still wished for · ') + (JY.FATE && JY.FATE.shortWish ? JY.FATE.shortWish(w.t) : w.t)) }),
     sub: (l) => [BOOK_EN[l.book] || l.book, JY.t(l.sex), l.info && l.info['户籍']].filter(Boolean).join(' · '),
     fields: (l) => [
       ['Born in', l.birthplace || ''],
@@ -89,14 +101,15 @@
     summary: (l) => {
       const age = l.to - l.born;
       const info = l.info || {};
+      const story = JY.GAME.share.story(l);
       const out = [];
-      out.push('[1 in 1.4 Billion] This time I was born as ' + l.name + ' in ' + l.birthplace + '.');
-      out.push(l.born + '–' + l.to + ', lived to ' + age + ', ' + l.cause + '.');
+      out.push('[1 in 1.4 Billion] In this life I was born as ' + l.name + ' in ' + l.birthplace + '.');
+      out.push(l.born + '–' + l.to + ', lived to ' + age + ', ' + story.death + '.');
+      if (l.end) out.push('Life ending: ' + l.end.t + '. ' + (l.end.d || '').trim());
       const bits = [info['学历'], info['职业'], info['婚姻'], info['住处']].filter(Boolean);
-      if (bits.length) out.push('My life: ' + bits.join(', ') + '.');
-      out.push('Most people born where I was: ' + l.fateText);
-      out.push('Uniqueness ' + l.dev + '%, ' + l.picks.filter((p) => !p.auto).length + ' big choices made. Last words: “' + l.words + '”');
-      if (G.share.badges) out.push(...G.share.badges(l));
+      if (bits.length) out.push('This life: ' + bits.join(', ') + '.');
+      out.push('Uniqueness ' + l.dev + '%, ' + l.picks.filter((p) => !p.auto).length + ' big choices made.');
+      out.push('“' + (l.note || l.words) + '”');
       return out;
     },
   });

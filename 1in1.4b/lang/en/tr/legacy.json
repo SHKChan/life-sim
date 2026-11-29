@@ -61,9 +61,9 @@
   "在一线城市有了家": "A home in a tier-1 city",
   "在北上广深买了房": "Bought a home in Beijing, Shanghai, Guangzhou or Shenzhen",
   "千万身家": "Multi-millionaire",
-  "临终时净资产过了一千万": "Net worth over $1.4 million (¥10M) at death",
+  "临终时净资产过了一千万": "Net worth over $1.4 million at death",
   "白手起家": "Self-made",
-  "农户、工人或打工家庭出身，挣下八百万家底": "From a farming, factory or migrant family, built $1.1 million (¥8M)",
+  "农户、工人或打工家庭出身，挣下八百万家底": "From a farming, factory or migrant family, built $1.1 million",
   "创业成了": "Startup survivor",
   "合伙创业，活了下来": "Co-founded a startup that survived",
   "自己当老板": "Own boss",
@@ -71,7 +71,7 @@
   "走到了顶": "Top of the ladder",
   "五十岁上做到了单位里的头一号人物": "Became the top person at work in your fifties",
   "会理财": "Savvy investor",
-  "一辈子理财赚了五百万以上": "Made over $700,000 (¥5M) investing in a lifetime",
+  "一辈子理财赚了五百万以上": "Made over $700,000 investing in a lifetime",
   "交过学费": "Lesson learned",
   "碰上理财暴雷，或者在股灾里割了肉": "Got burned by a collapsing product or sold in a crash",
   "和 AI 抢饭碗": "Outlasted the AI",
@@ -91,7 +91,7 @@
   "晚年搭伴": "Late love",
   "老伴走后，又找到了一个人": "Found someone again after losing your spouse",
   "早做打算": "Planned ahead",
-  "个人养老金账户攒过了五十万": "Built a private pension over $70,000 (¥500K)",
+  "个人养老金账户攒过了五十万": "Built a private pension over $70,000",
   "走自己的路": "Own road",
   "一半以上的抉择和大多数人不一样": "More than half your choices went against the crowd",
   "和大多数人一样": "Like most people",
@@ -183,5 +183,6 @@
   "<p>十五岁，中考差了几分，你去了县里的职高学汽修。二十七岁，在大城市租着房，要不要回老家，你选了留下。五十四岁，体检单上一排红箭头，医生说再不歇就晚了。</p>": "<p>At fifteen, you missed the high-school entrance cut-off by a few points and went to a county vocational school to learn auto repair. At twenty-seven, renting in a big city, you chose to stay rather than go back home. At fifty-four, the check-up report showed a row of red arrows, and the doctor said it would be too late if you didn't rest.</p>",
   "<p class=\"note\">结局：<b>负重前行</b> · 享年 79 岁。留言：下辈子，给自己多留点时间。</p></div></section>": "<p class=\"note\">Ending: <b>Carrying the Load</b> · Died at 79. Last words: Next life, leave more time for myself.</p></div></section>",
   "）。按游戏模拟结果比较。</p>": "). Compared against simulated lives in the game.</p>",
-  "人生经历：": "Life experience: "
+  "人生经历：": "Life experience: ",
+  "<section class=\"album\"><details class=\"card life-album\"><summary>人生图鉴<span class=\"note\">查看走过的人生 · 记录会一直保留</span></summary><div class=\"album-content\">": "<section class=\"album\"><details class=\"card life-album\"><summary>Life Album<span class=\"note\">Browse your past lives · your records are kept</span></summary><div class=\"album-content\">"
 }

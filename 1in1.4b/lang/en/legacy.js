@@ -82,12 +82,12 @@
     { id: 'century', t: 'Centenarian', d: 'Lived to 100', ok: (s) => s.age >= 100 },
     { id: 'four', t: 'Four generations', d: 'Lived to see great-grandchildren', ok: (s) => s.seen.includes('o_great_gk') },
     { id: 'firsttier', t: 'A home in a tier-1 city', d: 'Bought a home in Beijing, Shanghai, Guangzhou or Shenzhen', ok: (s) => FIRST_TIER.includes(s.workCity) && ['own', 'mortgage'].includes(s.house) },
-    { id: 'tenmil', t: 'Multi-millionaire', d: 'Net worth over $1.4 million (¥10M) at death', ok: (s) => s.net >= 1e7 },
-    { id: 'selfmade', t: 'Self-made', d: 'From a farming, factory or migrant family, built $1.1 million (¥8M)', ok: (s) => ['farmer', 'worker', 'migrant'].includes(s.family) && s.net >= 8e6 },
+    { id: 'tenmil', t: 'Multi-millionaire', d: 'Net worth over $1.4 million at death', ok: (s) => s.net >= 1e7 },
+    { id: 'selfmade', t: 'Self-made', d: 'From a farming, factory or migrant family, built $1.1 million', ok: (s) => ['farmer', 'worker', 'migrant'].includes(s.family) && s.net >= 8e6 },
     { id: 'founder', t: 'Startup survivor', d: 'Co-founded a startup that survived', ok: (s) => s.startup === 'ok' },
     { id: 'boss', t: 'Own boss', d: 'Made a street stall, online shop or franchise work', ok: (s) => (['stall', 'online', 'franchise'].includes(s.biz) || s.tradeOwn) },
     { id: 'top', t: 'Top of the ladder', d: 'Became the top person at work in your fifties', ok: (s) => s.ladder === 'top' },
-    { id: 'investor', t: 'Savvy investor', d: 'Made over $700,000 (¥5M) investing in a lifetime', ok: (s) => s.finGain >= 5e6 },
+    { id: 'investor', t: 'Savvy investor', d: 'Made over $700,000 investing in a lifetime', ok: (s) => s.finGain >= 5e6 },
     { id: 'chive', t: 'Lesson learned', d: 'Got burned by a collapsing product or sold in a crash', ok: (s) => s.hyBlown > 0 || s.crash === 'cut' },
     { id: 'aisurvivor', t: 'Outlasted the AI', d: 'Adapted when AI came and stayed in tech', ok: (s) => ['learn', 'switch'].includes(s.aiMove) && ['tech', 'office'].includes(s.lastJob) },
     { id: 'civil', t: 'Iron rice bowl', d: 'Became a civil servant', ok: (s) => s.lastJob === 'civil' },
@@ -97,7 +97,7 @@
     { id: 'dink', t: 'Just the two of us', d: 'Chose no children, lived past eighty', ok: (s) => s.kidPlan === 'dink' && s.age >= 80 },
     { id: 'bigfamily', t: 'Two children', d: 'Raised two children, lived past eighty', ok: (s) => s.kids >= 2 && s.age >= 80 },
     { id: 'latelove', t: 'Late love', d: 'Found someone again after losing your spouse', ok: (s) => s.remarried },
-    { id: 'pension', t: 'Planned ahead', d: 'Built a private pension over $70,000 (¥500K)', ok: (s) => s.paAcct >= 5e5 },
+    { id: 'pension', t: 'Planned ahead', d: 'Built a private pension over $70,000', ok: (s) => s.paAcct >= 5e5 },
     { id: 'odd', t: 'Own road', d: 'More than half your choices went against the crowd', ok: (s, l) => l.dev >= 50 },
     { id: 'plain', t: 'Like most people', d: 'Went with the crowd almost every time, lived past 75', ok: (s, l) => l.dev <= 5 && s.age >= 75 },
   ];
@@ -191,7 +191,7 @@
       + '<p><b>Zhoukou, Henan · Rural · Working-class family</b>, born in 2026.</p>'
       + '<p>At fifteen, you missed the high-school entrance cut-off by a few points and went to a county vocational school to learn auto repair. At twenty-seven, renting in a big city, you chose to stay rather than go back home. At fifty-four, the check-up report showed a row of red arrows, and the doctor said it would be too late if you didn\'t rest.</p>'
       + '<p class="note">Ending: <b>Carrying the Load</b> · Died at 79. Last words: Next life, leave more time for myself.</p></div></section>';
-    const row = (name, n, total) => '<div class="alb-row"><span>' + esc(name) + '</span><span class="bar"><i style="width:' + Math.round(100 * Math.min(1, n / total)) + '%"></i></span><b>' + n + ' / ' + total + '</b></div>';
+    const row = (name, n, total) => '<div class="alb-row"><span>' + esc(JY.t ? JY.t(name) : name) + '</span><span class="bar"><i style="width:' + Math.round(100 * Math.min(1, n / total)) + '%"></i></span><b>' + n + ' / ' + total + '</b></div>';
     const got = ACH.filter((a) => al.ach[a.id]);
     return ch + '<section class="album"><details class="card life-album"><summary>Life Album<span class="note">Browse your past lives · your records are kept</span></summary><div class="album-content">'
       + row('Provinces born in', Object.keys(al.provs).length, PROV_N)

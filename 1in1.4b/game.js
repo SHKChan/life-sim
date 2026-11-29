@@ -13,7 +13,7 @@ JY.GAME = {
   // langFiles：已经翻好的数据文件，没列出的照旧载入中文原文（翻译一个文件，加一个）
   langs: ['en', 'zh-TW'],
   langFiles: {
-    en: ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'lifetable.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js'],
+    en: ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'lifetable.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'variety.js'],
     // 繁体：share/tools/tw.py 从简体自动生成，全部文件都有
     'zh-TW': ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'lifetable.js', 'variety.js'],
   },
@@ -169,11 +169,11 @@ JY.GAME = {
       return { end: l.end, death, residence: l.info && l.info['住处'], badges: [],
         wishes: (l.wish || []).filter((w) => w && typeof w.t === 'string' && w.t).slice(0, 3).map((w) => (w.ok ? '如愿 · ' : '惦念 · ') + (JY.FATE && JY.FATE.shortWish ? JY.FATE.shortWish(w.t) : w.t)) };
     },
-    sub: (l) => [l.book, l.sex, l.info && l.info['户籍']].filter(Boolean).join(' · '),
+    sub: (l) => [JY.t ? JY.t(l.book) : l.book, JY.t ? JY.t(l.sex) : l.sex, l.info && l.info['户籍']].filter(Boolean).join(' · '),
     fields: (l) => [
       ['出生于', l.birthplace || ''],
-      ['学历', (l.info && l.info['学历']) || '无'],
-      ['职业', (l.info && l.info['职业'] === '退休' && l.snap && JY.JOB_T && JY.JOB_T[l.snap.lastJob] ? '退休前：' + JY.JOB_T[l.snap.lastJob] : (l.info && l.info['职业']) || '无')],
+      [JY.t ? JY.t('学历') : '学历', (l.info && l.info['学历']) || '无'],
+      [JY.t ? JY.t('职业') : '职业', (l.info && l.info['职业'] === '退休' && l.snap && JY.JOB_T && JY.JOB_T[l.snap.lastJob] ? '退休前：' + JY.JOB_T[l.snap.lastJob] : (l.info && l.info['职业']) || '无')],
       ...(l.end ? [['这一生的结局', l.end.t, true, 24]] : []),
     ],
     summary: (l) => {
