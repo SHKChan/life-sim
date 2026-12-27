@@ -10,6 +10,7 @@
     titleHtml: '1 in <i>1.4</i> Billion',
     intro: 'This year, about nine million babies are born in China. You are one of them. Your province, city or village, and your family are random, weighted by the real population. The rest of your life is up to you. And the road you don\'t take, another you will be walking it.',
     freshLine: 'You only get one life. Click once and see where you land.',
+    heroCount: 'Babies born since you opened this page: about {n}.',
     endDetailsLabel: 'Show the full life record',
     year: 'Year',
     world: 'world',

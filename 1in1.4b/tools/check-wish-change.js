@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),store={},math=Object.create(Math);math.random=()=>.618;
 const ctx={console,Math:math,JSON,Date,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}}};ctx.window=ctx;vm.createContext(ctx);
-const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
 const J=ctx.JY,E=J.engine;E.startRandom();const g=E.G;let L=E.get().L;
 const age=a=>{L.year=J.byId[L.cid].born+a;E.get().W.year=L.year;};

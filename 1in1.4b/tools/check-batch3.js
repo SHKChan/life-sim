@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),cp=require('child_process'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),repo=path.resolve(root,'..');
-const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 const current=files.map(file=>[file,fs.readFileSync(path.join(root,file),'utf8')]);
 // 新增的数据文件在 HEAD 里还不存在时，当作空文件，不让检查在提交前崩掉；BASELINE 可指定别的对照版本
 const baseRef=process.env.BASELINE||'HEAD';

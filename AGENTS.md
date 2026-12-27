@@ -50,6 +50,8 @@
 
 - 岔路（`share/branch.js` 规则、`share/branchview.js` 画面）：配置 `JY.GAME.branch` 才生效。推演另一条路时会把整套年度流程静默再跑一遍，钩子里的外部副作用只能放在 `onFinish`，或先判断 `JY.branch.simming()`。另存 `<游戏ID>.forks.v1`，可丢弃。
 
+- 首页大图（`share/hero.js` 播放器，各游戏 `data/hero.js` 画面）：没登记的游戏用原来的文字首页。大厅直接载入这两个文件和 `qunxia/scenes.js`，它们不能依赖引擎。
+
 群侠不使用上述年度引擎，格式与检查工具以自己的SPEC为准。
 
 ## 内容与界面硬约束

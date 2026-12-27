@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const root=path.join(__dirname,'..'),store={};
 const ctx={console,Math:Object.create(Math),JSON,Date,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}}};
 ctx.window=ctx;vm.createContext(ctx);
-const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 for(const s of files)vm.runInContext(fs.readFileSync(path.join(root,s),'utf8'),ctx);
 const J=ctx.JY,E=J.engine;E.startRandom();const g=E.G,L=E.get().L;L.year=J.byId[L.cid].born+79;E.get().W.year=L.year;
 const n=id=>J.LIFE_NODES.find(x=>x.id===id),text=id=>typeof n(id).text==='function'?n(id).text(g):n(id).text;

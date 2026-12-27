@@ -421,20 +421,24 @@
     const { W, L } = E.get();
     const avail = E.available();
     const fresh = T.random ? !W.lives.length : W.year < 0 && !W.lives.length;
-    let h = '<div class="home"><div class="home-hero"><div><h1>' + T.titleHtml + '</h1>'
+    // 登记了大图的游戏（data/hero.js）：标题、介绍、开始按钮都叠在画上；没登记的照旧
+    const art = JY.HEROES && JY.HEROES[T.id];
+    const cut = /^((?:[^。.!?！？]+[。.!?！？]+\s*){2})([\s\S]*)$/.exec(T.intro) || [0, T.intro, ''];
+    let h = art ? '<section class="hero"><canvas class="px" id="hero-cv" aria-hidden="true"></canvas><div class="hero-tools">' + themeBtn('h-theme', true) + langBtn('h-lang') + '</div><div class="hero-in"><h1>' + T.titleHtml + '</h1><p class="hero-hook">' + esc(cut[1].trim()) + '</p>' + (cut[2] ? '<p class="hero-sub">' + esc(cut[2].trim()) + '</p>' : '')
+      : '<div class="home"><div class="home-hero"><div><h1>' + T.titleHtml + '</h1>'
       + '<p>' + esc(T.intro) + '</p></div>'
       + '<div>' + themeBtn('h-theme', true) + langBtn('h-lang') + '</div></div>';
-    h += '<div class="world-line' + (fresh ? ' fresh' : '') + '">';
+    h += '<div class="world-line' + (fresh ? ' fresh' : '') + (art ? ' hero-cta' : '') + '">';
     if (fresh) h += '<span>' + T.freshLine + '</span>'; // 游戏自己写的用词，可以带 <b>
     else if (T.random) h += '<span>' + t('已经活过 <b>{n}</b> 世', { n: W.lives.length }) + '</span>';
     else h += '<span><b>' + esc(T.world + T.year) + ' ' + Math.max(0, W.year) + '</b> · ' + esc(t(E.era(W.year))) + ' · ' + t('已经活过 {n} 世', { n: W.lives.length }) + '</span>';
     if (L) {
       const c = JY.byId[L.cid];
-      h += '<button class="b primary" id="h-resume" data-act="resume">' + t('继续这一生：{name}，{age}', { name: esc(c.name), age: ageText(L.year - c.born) }) + '</button>';
+      h += '<button class="b primary' + (art ? ' big' : '') + '" id="h-resume" data-act="resume">' + t('继续这一生：{name}，{age}', { name: esc(c.name), age: ageText(L.year - c.born) }) + '</button>';
     } else if (T.random) {
       h += '<button class="b primary big" id="h-random" data-act="reborn">' + esc(T.randomBtn) + '</button>';
     } else if (avail.length) {
-      h += '<button class="b primary" id="h-random" data-act="random">' + esc(T.randomBtn) + '</button>';
+      h += '<button class="b primary' + (art ? ' big' : '') + '" id="h-random" data-act="random">' + esc(T.randomBtn) + '</button>';
     }
     if (!T.random) h += '<button class="b" id="h-chron" data-act="drawer">' + esc(T.chronicle) + '</button>';
     if (!fresh || L) h += '<button class="b" id="h-reset" data-act="reset">' + esc(T.random ? t('清空{x}', { x: T.livesTitle }) : t('重开一个{x}', { x: T.world })) + '</button>';
@@ -443,9 +447,11 @@
       h += '<div class="confirm"><span>' + esc(T.random ? t('会清空{x}和正在过的这一生，不能撤销。', { x: T.livesTitle }) : t('重开会清空这个{w}的全部历史和{x}，不能撤销。', { w: T.world, x: T.livesTitle })) + '</span>'
         + '<button class="b" id="h-reset-yes" data-act="reset-yes">' + t('清空并重开') + '</button><button class="b" id="h-reset-no" data-act="reset-no">' + t('算了') + '</button></div>';
     }
+    if (art) h += (art.live ? '<p class="hero-note" id="hero-live" aria-hidden="true"></p>' : '') + '</div></section><div class="home">';
     // 同一个游戏的其他玩法（game.js 的 modes：[{ t, d, href, tag }]），例如江湖一梦的群侠模式
+    let modes = '';
     if (T.modes && T.modes.length) {
-      h += '<section class="modes">' + T.modes.map((m) => '<a class="mode-card" href="' + esc(m.href) + '"><div><b>' + esc(m.t) + '</b>' + (m.tag ? '<span class="tag mod">' + esc(m.tag) + '</span>' : '') + '</div><p>' + esc(m.d) + '</p><span class="b primary">' + t('进入') + ' ›</span></a>').join('') + '</section>';
+      modes = '<section class="modes">' + T.modes.map((m) => '<a class="mode-card" href="' + esc(m.href) + '"><div><b>' + esc(m.t) + '</b>' + (m.tag ? '<span class="tag mod">' + esc(m.tag) + '</span>' : '') + '</div><p>' + esc(m.d) + '</p><span class="b primary">' + t('进入') + ' ›</span></a>').join('') + '</section>';
     }
     if (!L && !T.random) {
       h += '<section><div class="section-h"><h2>' + esc(T.pickTitle) + '</h2><span>' + (avail.length ? esc(t('{n} 人可选。已经死去或已经活过的人不能再选；{y}已过的人，会从现在的年纪醒来。', { n: avail.length, y: T.year })) : '') + '</span>'
@@ -464,6 +470,7 @@
       }
       h += '</section>';
     }
+    h += modes; // 选人在前，别的玩法在后
     // 游戏自己加的首页卡片（例如十四亿分之一的人生图鉴）
     if (T.homeCards) h += T.homeCards(W, { esc, t, card });
     h += '<section><div class="section-h"><h2>' + esc(T.livesTitle) + '</h2><span>' + esc(T.random ? t('你活过的每一世') : t('这个{w}里你活过的每一世', { w: T.world })) + '</span></div>';
@@ -480,9 +487,9 @@
     const c = JY.byId[L.cid];
     const before = ui.wake.before || [];
     const age = L.year + 1 - c.born;
-    // 醒来之前的事：手机上先收起，免得要翻过两屏才看到自己是谁
-    const fold = (title, small, body) => '<details class="card fold"' + (PHONE.matches ? '' : ' open') + '><summary><h3>' + title + '</h3><small>' + small + '</small></summary>' + body + '</details>';
-    let h = '<div class="wake">';
+    // 先看到自己是谁、能开始；醒来之前的事收在下面，想看再展开
+    const fold = (title, small, body) => '<details class="card fold"><summary><h3>' + title + '</h3><small>' + small + '</small></summary>' + body + '</details>';
+    let h = '';
     if (before.length) {
       const last = before.slice(-14);
       h += fold(esc(t('你醒来之前的{w}', { w: T.world })), esc(t('{n} 件事', { n: before.length })),
@@ -496,7 +503,8 @@
       h += fold(esc(t('醒来之前的你')), esc(t('{n} 件事，照{c}走过', { n: mine.length, c: T.canon })),
         '<ul class="before">' + ml.map((m) => '<li>' + esc(ageText(m.age) + ' · ' + (/岁$/.test(m.t) ? '' : m.t + ' · ') + (m.c ? m.c + '。' : '') + (m.text || '')) + '</li>').join('') + '</ul>');
     }
-    h += '<div class="card"><div class="id-body" style="padding:0"><canvas class="px" data-portrait="' + c.id + '" data-age="' + age + '"></canvas><div>'
+    const past = h;
+    h = '<div class="wake"><div class="card"><div class="id-body" style="padding:0"><canvas class="px" data-portrait="' + c.id + '" data-age="' + age + '"></canvas><div>'
       + '<div class="id-name">' + esc(c.name) + '</div><div style="color:var(--muted);font-size:14px">' + [bookOf(c.book).short, t(c.sex), c.birthplace, age <= 0 ? t('刚刚出生') : t('醒来时 {n} 岁', { n: age })].filter(Boolean).map(esc).join(' · ') + '</div></div></div>'
       + '<p class="intro" style="margin-top:16px">' + esc(L.intro) + '</p>'
       + (c.facts && c.facts.length ? '<dl class="kv facts" style="margin-top:14px">' + c.facts.map((f) => '<dt>' + esc(t(f[0])) + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' : '')
@@ -507,7 +515,7 @@
       + '</div>';
     // 游戏自己加的卡片（例如江湖一梦的心愿）：sideCards(人物, u) 返回 HTML 片段；醒来页和这一生的名帖下面各放一次
     if (T.sideCards) h += T.sideCards(c, { esc, t, card });
-    return h + '</div>';
+    return h + past + '</div>';
   }
 
   /* ---------- 这一生 ---------- */
@@ -681,10 +689,10 @@
 
   function logCard(W, L) {
     const lines = L.log.slice(0, ui.shown).map((e, i) => ({ e, i })).reverse();
-    // 手机上只摊开最近两年（至少八行），更早的按十年一段收起；电脑上照旧
-    const byEra = PHONE.matches && !ui.logAll;
+    // 只摊开最近两年（手机至少八行，电脑至少十六行），更早的按十年一段收起
+    const byEra = !ui.logAll, few = PHONE.matches ? 8 : 16;
     const nowAge = lines.length ? lines[0].e.a : 0;
-    const recent = byEra ? Math.max(8, lines.findIndex((x) => x.e.a < nowAge - 1) < 0 ? lines.length : lines.findIndex((x) => x.e.a < nowAge - 1)) : 0;
+    const recent = byEra ? Math.max(few, lines.findIndex((x) => x.e.a < nowAge - 1) < 0 ? lines.length : lines.findIndex((x) => x.e.a < nowAge - 1)) : 0;
     const shownLines = byEra ? lines.slice(0, recent) : ui.logAll ? lines : lines.slice(0, 120);
     const row = ({ e, i }, k) => '<li class="k-' + (e.k || 'auto') + (k === 0 ? ' new' : '') + '" data-act="star" data-i="' + i + '"><span class="a">' + esc(ageText(e.a)) + '</span><span class="t">' + esc(e.t) + (e.pre ? ' <i class="pre" title="' + esc(e.pre.map((k) => JY.FLAGS[k] || k).join('；')) + '">' + t('前世所改') + '</i>' : '') + '</span><span class="s">' + (e.star ? '☆' : '') + '</span></li>';
 
@@ -790,6 +798,8 @@
       + '<div class="cause">' + esc(t('享年 {n}', { n: age }) + ' · ' + l.cause) + '</div><div class="words">“' + esc(l.words) + '”</div></div>';
     h += '<div class="end-main">';
     if (T.endFirst) h += T.endFirst(l, { esc, t, card }); // 游戏自己要摆在最前面的一张（例如江湖一梦的名号）
+    // 结局页很长：分享和再来一世在最上面也放一份（自己排版的游戏不用）
+    if (!T.endLayout) h += '<div class="end-btns"><button class="b primary big" id="e-share-top" data-act="share">' + t('分享这一生') + '</button><button class="b big" id="e-home-top" data-act="home">' + t('再入轮回') + '</button></div>';
     const recordsStart = h.length;
     h += '<div class="card"><div class="big-num"><div><span>' + t('享年') + '</span><b>' + age + '</b></div><div><span>' + esc(T.devName) + '</span><b>' + l.dev + '%</b></div><div><span>' + t('做过的抉择') + '</span><b>' + mine.length + '</b></div></div></div>';
     // 游戏自己加的卡片（例如十四亿分之一的稀有度、成就、转折线）：endCards(life) 返回 HTML 片段
@@ -963,6 +973,8 @@
       if (input && ui.life) { input.value = noteText(ui.life.note); const count = document.getElementById('end-note-count'); if (count) count.textContent = Array.from(input.value).length + ' / ' + (T.endNote.max || 30); }
       app.querySelectorAll('[data-life-note]').forEach((el) => { const life = E.get().W.lives[Number(el.dataset.lifeNote)]; el.textContent = life && life.note ? t('留言：') + noteText(life.note) : ''; });
     }
+    const hc = document.getElementById('hero-cv');
+    if (hc) JY.playHero(hc, T.id, { w: PHONE.matches ? 200 : 340, h: 128 }, document.getElementById('hero-live'));
     const rc = document.getElementById('review-cv');
     if (rc) {
       const m = ui.life.moments[ui.review.i];

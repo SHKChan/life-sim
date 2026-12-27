@@ -5,7 +5,7 @@ const dir = path.join(__dirname, '..'), store = {};
 const ctx = {console, Math, Date, JSON, localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v}};
 ctx.window = ctx; vm.createContext(ctx);
 const run = p => vm.runInContext(fs.readFileSync(path.join(dir,p),'utf8'),ctx,{filename:p});
-const files = [...fs.readFileSync(path.join(dir,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(p=>!p.startsWith('/')&&!/(ui|pixel|sharecard|scenes)\.js$/.test(p));
+const files = [...fs.readFileSync(path.join(dir,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(p=>!p.startsWith('/')&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(p));
 files.forEach(run);
 const J = ctx.JY, draws = [];
 const pen = new Proxy({font:'',measureText:s=>({width:Array.from(String(s)).length*12}),fillText(s,x,y){draws.push({s:String(s),x,y,font:this.font});}}, {get:(o,k)=>k in o?o[k]:()=>{}});

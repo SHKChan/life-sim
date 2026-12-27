@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const dir = path.join(__dirname, '..');
-const files = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((p) => !p.startsWith('/') && !/(ui|pixel|sharecard|scenes)\.js$/.test(p));
+const files = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((p) => !p.startsWith('/') && !/(ui|pixel|hero|sharecard|scenes)\.js$/.test(p));
 function boot() {
   const store = {}, ctx = { console, Math: Object.create(Math), Date, JSON, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } } };
   ctx.window = ctx; vm.createContext(ctx);

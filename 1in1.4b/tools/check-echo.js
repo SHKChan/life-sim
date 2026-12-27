@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
 const dir = path.join(__dirname, '..');
 const files = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
-  .filter((p) => !p.startsWith('/') && !/(ui|pixel|sharecard|scenes)\.js$/.test(p));
+  .filter((p) => !p.startsWith('/') && !/(ui|pixel|hero|sharecard|scenes)\.js$/.test(p));
 function boot(store = {}, search = '') {
   const ctx = { console, Math: Object.create(Math), Date, JSON, location: { search }, history: { replaceState() {} },
     localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } } };

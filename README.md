@@ -6,7 +6,7 @@
 |---|---|---|
 | [十四亿分之一](https://www.vibe-game.com/life-sim/1in1.4b/) | 2026年随机出生，经历工作、家庭与养老，收集人生结局 | [README](1in1.4b/README.md) · [规范](1in1.4b/docs/SPEC.md) |
 | [江湖一梦](https://www.vibe-game.com/life-sim/jianghuyimeng/) | 重生成射雕三部曲人物，改命影响同一个江湖的下一世 | [README](jianghuyimeng/README.md) · [规范](jianghuyimeng/docs/SPEC.md) |
-| [群侠](https://www.vibe-game.com/life-sim/qunxia/) | 无名小卒自由游历、拜师、战斗，收集十四件信物 | [README](qunxia/README.md) · [规范](qunxia/docs/SPEC.md) |
+| [群侠](https://www.vibe-game.com/life-sim/qunxia/) | 除夕破庙开局，自由游历、拜师、战斗；故人走你没选的路，结局写成章回小说 | [README](qunxia/README.md) · [规范](qunxia/docs/SPEC.md) |
 
 正式站暂时只开中文，支持暗、灰、白主题及手机布局。
 

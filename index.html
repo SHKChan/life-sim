@@ -19,10 +19,13 @@
 <style>
   .hub-hero h1 { font-size: clamp(44px, 8vw, 84px); letter-spacing: .08em; }
   .hub-hero p { max-width: 36em; }
-  .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
   .world { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 20px; background: var(--panel); border: 1px solid var(--line);
     border-radius: var(--r); color: inherit; text-decoration: none; overflow: hidden; }
-  .world::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); }
+  .world .art { margin: -22px -22px 6px; height: 190px; background: #0b1020; overflow: hidden; }
+  .world .art canvas { width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; display: block; image-rendering: pixelated; }
+  .world:hover .art canvas { transform: scale(1.03); transition: transform .5s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .world:hover .art canvas { transform: none; } }
   .world:hover { border-color: var(--c); }
   .world .nm { font-family: var(--f-head); font-weight: 900; font-size: 30px; }
   .world .tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -41,6 +44,11 @@
 <!-- 游戏大厅。新增游戏：在 GAMES 里加一项（id 就是游戏目录名，也是存档前缀） -->
 <div id="hub"></div>
 <script src="share/i18n.js"></script>
+<!-- 三张会动的封面：和各游戏首页的大图是同一份代码 -->
+<script src="share/hero.js"></script>
+<script src="1in1.4b/data/hero.js"></script>
+<script src="jianghuyimeng/data/hero.js"></script>
+<script src="qunxia/scenes.js"></script>
 <script>
 (function () {
   'use strict';
@@ -64,8 +72,8 @@
     { id: 'qunxia', href: 'qunxia/', save: false, color: '#c8566a',
       name: { zh: '群侠', en: 'Jianghu: Wandering Heroes', ja: '江湖一夢・群侠', es: 'Jianghu: Héroes errantes' },
       tags: { zh: ['文字武侠 RPG', '倚天年间', '新'], en: ['Text wuxia RPG', 'Heaven Sword era', 'New'], ja: ['テキスト武侠RPG', '倚天の時代', '新作'], es: ['RPG wuxia de texto', 'Era de la Espada', 'Nuevo'] },
-      d: { zh: '做一个无名小卒，自由游历江湖：拜师学艺、招募队友、回合制比武，收齐十四件信物。品德决定你是侠是魔。',
-        en: 'Play a nobody roaming the martial world: learn from masters, recruit companions, fight turn-based duels and gather fourteen relics. Your virtue decides hero or demon.',
+      d: { zh: '除夕大雪，一座破庙，两个孩子。你没选的那条路，有另一个人替你走。自由游历、拜师、回合制比武，走完一局，你的江湖会写成一本章回小说。',
+        en: 'A snowbound temple, two children, one bundle. The road you don\'t take, someone else walks. Roam, train, duel, and see your story written up as a chaptered novel. (Chinese only)',
         ja: '名もなき若者として江湖を自由に旅する。師に学び、仲間を集め、ターン制で戦い、十四の信物を集める。品徳が侠か魔かを決める。',
         es: 'Sé un don nadie que recorre el mundo marcial: aprende de maestros, recluta compañeros, combate por turnos y reúne catorce reliquias. Tu virtud decide héroe o demonio.' } },
   ];
@@ -78,9 +86,9 @@
       es: 'Una colección de simuladores de vida. Elige un escenario, nace y vive de principio a fin. Cada vida es única y cada camino te acompaña.' },
     pick: { zh: '选一个世界', en: 'Choose a world', ja: '世界を選ぶ', es: 'Elige un mundo' },
     pickSub: { zh: '每个世界的存档各自独立，保存在这个浏览器里', en: 'Each world saves separately, in this browser', ja: '保存は世界ごとに別々で、このブラウザに残ります', es: 'Cada mundo se guarda por separado, en este navegador' },
-    how1: { zh: ['怎么玩', '时间一年一年地走，遇到大事会停下来让你选。选项没有对错，只有后果。'], en: ['How to play', 'Time moves year by year and stops for big decisions. No choice is right or wrong; each has consequences.'], ja: ['遊び方', '時間は一年ずつ進み、大きな出来事で止まって選択を求める。正解はなく、結果があるだけ。'], es: ['Cómo se juega', 'El tiempo avanza año a año y se detiene ante las grandes decisiones. No hay respuestas correctas, solo consecuencias.'] },
-    how2: { zh: ['一局多久', '1× 时一年约一分钟，可以开到 16× 或者直接跳到下一个抉择。'], en: ['How long', 'At 1× a year takes about a minute. Speed up to 16× or jump to the next decision.'], ja: ['所要時間', '1倍速で一年約一分。16倍速にしたり、次の選択まで飛ばしたりできる。'], es: ['Cuánto dura', 'A 1× un año dura un minuto. Acelera hasta 16× o salta a la siguiente decisión.'] },
-    how3: { zh: ['分享', '走完一生，会生成一张生平卡片和一段文字，可以发给朋友。'], en: ['Share', 'At the end you get a life card and a short summary to send to friends.'], ja: ['シェア', '一生を終えると、人生カードと文章ができて友だちに送れる。'], es: ['Compartir', 'Al final obtienes una tarjeta y un resumen para enviar a tus amigos.'] },
+    how1: { zh: ['怎么玩', '前两个：时间一年一年地走，遇到大事停下来让你选。群侠：自己决定去哪儿、见谁、练什么。选项没有对错，只有后果。'], en: ['How to play', 'Time moves year by year and stops for big decisions. No choice is right or wrong; each has consequences.'], ja: ['遊び方', '時間は一年ずつ進み、大きな出来事で止まって選択を求める。正解はなく、結果があるだけ。'], es: ['Cómo se juega', 'El tiempo avanza año a año y se detiene ante las grandes decisiones. No hay respuestas correctas, solo consecuencias.'] },
+    how2: { zh: ['一局多久', '随时可以离开，进度自动存在这个浏览器里。两个人生模拟器可以开到 16×，或者直接跳到下一个抉择。'], en: ['How long', 'At 1× a year takes about a minute. Speed up to 16× or jump to the next decision.'], ja: ['所要時間', '1倍速で一年約一分。16倍速にしたり、次の選択まで飛ばしたりできる。'], es: ['Cuánto dura', 'A 1× un año dura un minuto. Acelera hasta 16× o salta a la siguiente decisión.'] },
+    how3: { zh: ['分享', '走完一生会得到一张生平卡片，群侠是一页书，都可以存成图片发给朋友。'], en: ['Share', 'At the end you get a life card and a short summary to send to friends.'], ja: ['シェア', '一生を終えると、人生カードと文章ができて友だちに送れる。'], es: ['Compartir', 'Al final obtienes una tarjeta y un resumen para enviar a tus amigos.'] },
     enter: { zh: '进入', en: 'Enter', ja: '入る', es: 'Entrar' }, cont: { zh: '继续', en: 'Continue', ja: '続ける', es: 'Continuar' },
     living: { zh: '正在过的一生', en: 'Current life', ja: '進行中の人生', es: 'Vida en curso' }, age: { zh: '{n} 岁', en: '{n} y/o', ja: '{n}歳', es: '{n} años' },
     lived: { zh: '已经活过 {n} 世', en: 'Lives lived: {n}', ja: '生きた人生：{n}', es: 'Vidas vividas: {n}' },
@@ -104,12 +112,22 @@
       return { t: bits.join(' · '), live: !!s.L };
     } catch (e) { return { t: '', live: false }; }
   }
+  // 群侠的存档格式不同：只看有没有走到一半的一局、书架上有几本
+  function qunxiaLine() {
+    try {
+      var s = (JSON.parse(localStorage.getItem('qunxia.save.v2') || 'null') || {}).auto, n = (JSON.parse(localStorage.getItem('qunxia.shelf.v1') || '[]') || []).length, bits = [];
+      var live = !!(s && s.v === 2 && !s.over);
+      if (live) bits.push('<b>' + tx('living') + ': ' + esc(s.name) + '</b>');
+      if (n && L === 'zh') bits.push('书架上 ' + n + ' 本');
+      return { t: bits.join(' · '), live: live };
+    } catch (e) { return { t: '', live: false }; }
+  }
   var h = '<div class="home"><div class="home-hero hub-hero"><div><h1>' + (L === 'zh' ? '浮生<i>录</i>' : L === 'ja' ? '浮生<i>録</i>' : esc(tx('title'))) + '</h1><p>' + tx('lead') + '</p></div></div>'
     + '<section><div class="section-h"><h2>' + tx('pick') + '</h2><span>' + tx('pickSub') + '</span></div><div class="worlds">'
     + GAMES.map(function (g) {
-      var sv = g.save === false ? { t: '', live: false } : saveLine(g.id);
+      var sv = g.save === false ? qunxiaLine() : saveLine(g.id);
       return '<a class="world" href="' + (g.href || g.id + '/') + '" style="--c:' + g.color + '">'
-        + '<div class="nm">' + esc(pick(g.name)) + '</div>'
+        + '<div class="art"><canvas data-art="' + g.id + '" aria-hidden="true"></canvas></div><div class="nm">' + esc(pick(g.name)) + '</div>'
         + '<div class="tags">' + pick(g.tags).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>'
         + '<div class="d">' + esc(pick(g.d)) + '</div>'
         + (sv.t ? '<div class="save">' + sv.t + '</div>' : '')
@@ -117,6 +135,7 @@
     }).join('') + '</div></section>'
     + '<section class="how">' + ['how1', 'how2', 'how3'].map(function (k) { var v = tx(k); return '<div><b>' + v[0] + '</b>' + v[1] + '</div>'; }).join('') + '</section></div>';
   document.getElementById('hub').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('canvas[data-art]'), function (cv) { JY.playHero(cv, cv.dataset.art, { w: 200, h: 100 }); });
   // 版本号写在各游戏页面的 <meta name="vg:version">（打包时从各游戏的 VERSION 文件写进去），这里去读，发版不用改大厅
   [].forEach.call(document.querySelectorAll('#hub a.world'), function (a) {
     if (!window.fetch || !/^https?:$/.test(location.protocol)) return;

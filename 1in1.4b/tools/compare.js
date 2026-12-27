@@ -6,7 +6,7 @@ const cp=require('child_process'), crypto=require('crypto');
 const git=args=>{try{return cp.execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim();}catch{return null;}};
 const startedAt=new Date().toISOString(), commit=git(['rev-parse','HEAD']), workingTree=git(['status','--porcelain']);
 const toolHash=crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex');
-const scripts = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !/^(https?:|\/)/.test(s) && !/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const scripts = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !/^(https?:|\/)/.test(s) && !/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 const sources=scripts.map(s=>({path:s,source:fs.readFileSync(path.join(dir,s),'utf8')}));
 const sourceHashes=sources.map(s=>({path:s.path,sha256:crypto.createHash('sha256').update(s.source).digest('hex')}));
 const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, seed | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };

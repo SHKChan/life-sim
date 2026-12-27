@@ -3,7 +3,7 @@ const assert = require('assert/strict'), fs = require('fs'), path = require('pat
 const dir = path.join(__dirname, '..'), store = {};
 const ctx = { console, Math: Object.create(Math), JSON, Date, localStorage: { getItem: k => store[k] || null, setItem: (k,v) => { store[k]=v; }, removeItem: k => { delete store[k]; } } }; ctx.window=ctx;
 vm.createContext(ctx);
-const files=[...fs.readFileSync(path.join(dir,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!/^(https?:|\/)/.test(s)&&!/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const files=[...fs.readFileSync(path.join(dir,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!/^(https?:|\/)/.test(s)&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 files.forEach(s=>vm.runInContext(fs.readFileSync(path.join(dir,s),'utf8'),ctx,{filename:s}));
 const {JY}=ctx, E=JY.engine, G=JY.G;
 E.startRandom(); let L=E.get().L; const c=JY.byId[L.cid];

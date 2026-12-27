@@ -18,7 +18,7 @@
   JY.LOCS = QX.LOCS;
   JY.byId = Object.assign({}, QX.PEOPLE);
 
-  const ui = { modal: null, toast: '', form: { name: '', sex: '男', origin: QX.ORIGINS[0].id, sect: '' }, autoT: null, fb: null, confirmNew: false, practiseHard: false };
+  const ui = { modal: null, toast: '', form: { name: '', sex: Math.random() < 0.5 ? '男' : '女', origin: '', sect: '', skip: false }, autoT: null, fb: null, confirmNew: false, practiseHard: false };
 
   /* ---------- 小工具 ---------- */
   const MON = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
@@ -44,44 +44,56 @@
   }
 
   /* ---------- 开始 ---------- */
-  /* 图鉴：跨局收集。点亮的写名字，没点亮的写问号 */
+  /* 图鉴：跨局收集，默认收起，标题上写总数。点亮的写名字，没点亮的只计数 */
   function codexCard() {
     const c = QX.codex(), has = (k, id) => !!(c[k] && c[k][id]);
-    const sec = (title, ids, k, nm) => '<p class="qx-muted"><b>' + esc(t(title)) + ' ' + ids.filter((id) => has(k, id)).length + '/' + ids.length + '</b>　' + ids.map((id) => esc(has(k, id) ? nm(id) : '？')).join(' · ') + '</p>';
-    const comps = Object.keys(QX.PEOPLE).filter((id) => QX.PEOPLE[id].comp);
-    const ends = QX.ENDINGS.filter((e) => e.id).map((e) => e.id);
-    return '<div class="card"><div class="card-h"><h3>' + t('图鉴') + '</h3><small>' + t('走过 {n} 局', { n: c.runs || 0 }) + '</small></div>'
-      + sec('信物', QX.relicIds(), 'relics', (id) => QX.ITEMS[id].name)
-      + sec('武功', Object.keys(QX.ARTS), 'arts', (id) => QX.ARTS[id].name)
-      + sec('同伴', comps, 'comps', (id) => QX.PEOPLE[id].name)
-      + sec('结局', ends, 'ends', (id) => val2(QX.ENDINGS.find((e) => e.id === id).t))
-      + sec('出身', QX.ORIGINS.map((o) => o.id), 'origins', (id) => QX.ORIGINS.find((o) => o.id === id).name) + '</div>';
+    let got = 0, all = 0;
+    const sec = (title, ids, k, nm) => { const on = ids.filter((id) => has(k, id)); got += on.length; all += ids.length; return '<p class="qx-muted"><b>' + esc(t(title)) + ' ' + on.length + '/' + ids.length + '</b>' + (on.length ? '　' + on.map((id) => esc(nm(id))).join(' · ') : '') + '</p>'; };
+    const comps = Object.keys(QX.PEOPLE).filter((id) => QX.PEOPLE[id].comp && id !== 'guren');
+    const F = QX.saga.TX.fin, old = QX.ENDINGS.filter((e) => e.id && has('ends', e.id));
+    const body = sec('信物', QX.relicIds(), 'relics', (id) => QX.ITEMS[id].name) + sec('武功', Object.keys(QX.ARTS), 'arts', (id) => QX.ARTS[id].name) + sec('同伴', comps, 'comps', (id) => QX.PEOPLE[id].name)
+      + sec('结局', Object.keys(F).map((k) => 'f_' + k).concat(old.map((e) => e.id)), 'ends', (id) => (/^f_/.test(id) ? F[id.slice(2)].t : val2(QX.ENDINGS.find((e) => e.id === id).t)))
+      + sec('出身', QX.ORIGINS.map((o) => o.id), 'origins', (id) => QX.ORIGINS.find((o) => o.id === id).name);
+    if (!c.runs && !got) return '';
+    return '<details class="card qx-fold"><summary><b>' + t('图鉴') + '</b><small>' + got + '/' + all + '</small></summary>' + body + '</details>';
   }
   const val2 = (v) => (typeof v === 'function' ? v({}) : v);
+  /* 书架：走完的每一局都是一本 */
+  function shelfCard() {
+    const a = QX.saga.shelf(); if (!a.length) return '';
+    return '<div class="card"><div class="card-h"><h3>' + t('书架') + '</h3><small>' + t('{n} 本', { n: a.length }) + '</small></div><div class="qx-shelf">'
+      + a.map((b, i) => '<button class="qx-spine ' + esc(b.kind) + '" data-act="book" data-i="' + i + '" title="' + esc(b.epi + ' · ' + b.title) + '"><b>' + esc(b.t.replace(/[《》]/g, '')) + '</b><small>' + esc(b.title.split(' · ')[0]) + '</small></button>').join('') + '</div></div>';
+  }
+  const NAMES = ['陈小刀', '李归', '周平安', '吴铁', '阿青', '林小舟', '赵不语', '孙禾', '方一诺', '程野', '白露', '秦早', '罗小满', '何山', '谷雨', '唐九儿', '丁远', '莫问'];
   function startView() {
     const sl = QX.slots(), f = ui.form;
+    if (!f.name) f.name = NAMES[Math.floor(Math.random() * NAMES.length)];
     // 旧版本的存档读不了（v2.4 加了装备、钱庄、货物），开始页说一声
     const oldSave = (sl.auto && sl.auto.old) || (sl.manual && sl.manual.old);
     if (sl.auto && sl.auto.old) sl.auto = null;
     if (sl.manual && sl.manual.old) sl.manual = null;
+    const live = sl.auto && !sl.auto.over;
     const chips = (key, list) => '<div class="chips">' + list.map((x) => '<button class="chip" data-act="form" data-k="' + key + '" data-v="' + esc(x[0]) + '" aria-pressed="' + (f[key] === x[0]) + '">' + esc(t(x[1])) + '</button>').join('') + '</div>';
     const org = QX.ORIGINS.find((o) => o.id === f.origin), sc = QX.SECTS[f.sect];
-    let h = '<main class="home qx-home"><div class="home-hero"><div><h1>' + t('群') + '<i>' + t('侠') + '</i></h1>'
-      + '<p>' + t('倚天年间，江湖纪年 131 年。你是一个无名小卒。走遍天下，拜师学艺，结交群侠，回合比武，收齐十四件信物。你做过的事，决定你是侠还是魔。') + '</p></div></div>';
+    const go = '<button class="b big' + (live ? '' : ' primary') + '" data-act="new">' + t(live ? '翻开新的一本' : '翻开第一页') + '</button>';
+    let h = '<main class="qx-start"><section class="hero"><canvas class="px" id="temple" aria-hidden="true"></canvas><div class="hero-in"><h1>' + t('群') + '<i>' + t('侠') + '</i></h1>'
+      + '<p class="hero-hook">' + t('除夕，大雪，一座破庙。两个孩子分着半个冷饼，一个浑身是血的人撞开了门。') + '</p>'
+      + '<p class="hero-sub">' + t('天亮时官道上来了两拨人，你只能跟一个走。你没选的那条路，有另一个人替你走。') + '</p>'
+      + '<div class="hero-cta">' + (live ? '<button class="b primary big" data-act="load" data-v="auto">' + t('继续这一局') + '</button>' : '') + go + '</div>'
+      + (live ? '<p class="hero-note">' + esc(sl.auto.name) + ' · ' + esc(dateText(sl.auto.day)) + ' · ' + esc(QX.LOCS[sl.auto.loc].short) + ' · ' + t('信物') + ' ' + sl.auto.relics + '/14' + '<br>' + t('翻开新的一本会盖掉它，手动存档不受影响。') + '</p>' : '<p class="hero-note">' + t('免费，打开就玩。每走完一局，你的江湖会写成一本章回小说。') + '</p>')
+      + '</div></section><div class="qx-start-in">';
     if (oldSave) h += '<div class="card"><p class="qx-muted">' + t('群侠 v2.4 加了装备、钱庄、押镖和贩货，旧版本的存档读不了了，请开一局新的江湖。') + '</p></div>';
-    if (sl.auto && !sl.auto.over) h += '<div class="card"><div class="card-h"><h3>' + t('继续') + '</h3><small>' + t('自动存档') + '</small></div><p class="qx-muted">' + esc(sl.auto.name) + ' · ' + esc(dateText(sl.auto.day)) + ' · ' + esc(QX.LOCS[sl.auto.loc].short) + ' · ' + t('信物') + ' ' + sl.auto.relics + '/14</p><div class="end-btns" style="margin-top:12px"><button class="b primary big" data-act="load" data-v="auto">' + t('继续这一局') + '</button>'
-      + (sl.manual ? '<button class="b big" data-act="load" data-v="manual">' + t('读取手动存档') + '</button>' : '') + '</div></div>';
-    else if (sl.manual) h += '<div class="card"><button class="b big" data-act="load" data-v="manual">' + t('读取手动存档') + '：' + esc(sl.manual.name) + ' · ' + esc(dateText(sl.manual.day)) + '</button></div>';
-    h += codexCard();
-    h += '<div class="card qx-form"><div class="card-h"><h3>' + t('新的江湖') + '</h3></div>'
-      + '<label class="lbl" for="f-name">' + t('姓名') + '</label><input id="f-name" class="qx-input" maxlength="8" placeholder="' + esc(t('最多八个字')) + '" value="' + esc(f.name) + '">'
+    if (sl.manual) h += '<div class="card"><button class="b big" data-act="load" data-v="manual">' + t('读取手动存档') + '：' + esc(sl.manual.name) + ' · ' + esc(dateText(sl.manual.day)) + '</button></div>';
+    h += shelfCard();
+    h += '<details class="card qx-fold qx-form"' + (ui.formOpen ? ' open' : '') + ' id="qx-form"><summary><b>' + t('你是谁') + '</b><small>' + esc(f.name) + ' · ' + esc(t(f.sex)) + ' · ' + esc(org ? org.name : t('出身随缘')) + '</small></summary>'
+      + '<label class="lbl" for="f-name">' + t('姓名') + '</label><div class="qx-namerow"><input id="f-name" class="qx-input" maxlength="8" placeholder="' + esc(t('最多八个字')) + '" value="' + esc(f.name) + '"><button class="b" data-act="rename">' + t('换一个') + '</button></div>'
       + '<div class="lbl">' + t('性别') + '</div>' + chips('sex', [['男', '男'], ['女', '女']])
-      + '<div class="lbl">' + t('出身') + '</div>' + chips('origin', QX.ORIGINS.map((o) => [o.id, o.name])) + '<p class="qx-muted">' + esc(org.d) + ' ' + esc(t('从{a}出发。', { a: QX.LOCS[org.loc].short })) + '</p>'
-      + '<div class="lbl">' + t('门派') + '</div>' + chips('sect', [['', '无门无派']].concat(Object.keys(QX.SECTS).map((k) => [k, QX.SECTS[k].name]))) + '<p class="qx-muted">' + esc(sc ? sc.d + ' ' + t('从{a}出发。', { a: QX.LOCS[sc.home].short }) : t('一个人闯荡，谁也不管你，谁也不教你。')) + '</p>'
-      + '<div class="end-btns" style="margin-top:14px"><button class="b primary big" data-act="new">' + t('踏入江湖') + '</button></div>'
-      + (sl.auto && !sl.auto.over ? '<p class="hint">' + t('开新局会覆盖自动存档（手动存档不受影响）。') + '</p>' : '') + '</div>'
-      + '<div class="how"><div><b>' + t('走') + '</b>' + t('十二处地方，路远的要走几十天。轻功越好走得越快。东海的岛要从临安坐船。') + '</div><div><b>' + t('练') + '</b>' + t('拜师、读秘籍、奇遇都能学武功。每门十级，冒进练得快，也容易走火入魔。') + '</div><div><b>' + t('打') + '</b>' + t('回合制，最多带两个同伴。选招式、运功、吃药，打不过可以跑。') + '</div><div><b>' + t('收') + '</b>' + t('十四件信物散在天下。有的要行侠才拿得到，有的只有不择手段才行。') + '</div></div>'
-      + '</main>';
+      + '<div class="lbl">' + t('出身') + '</div>' + chips('origin', [['', '随缘']].concat(QX.ORIGINS.map((o) => [o.id, o.name]))) + (org ? '<p class="qx-muted">' + esc(org.d) + '</p>' : '')
+      + '<label class="fb-ctx" style="margin-top:14px"><input type="checkbox" id="f-skip"' + (f.skip ? ' checked' : '') + '> ' + t('跳过开篇，自己挑门派（没有故人这条线，也不成书）') + '</label>'
+      + (f.skip ? '<div class="lbl">' + t('门派') + '</div>' + chips('sect', [['', '无门无派']].concat(Object.keys(QX.SECTS).map((k) => [k, QX.SECTS[k].name]))) + '<p class="qx-muted">' + esc(sc ? sc.d + ' ' + t('从{a}出发。', { a: QX.LOCS[sc.home].short }) : t('一个人闯荡，谁也不管你，谁也不教你。')) + '</p>' : '') + '</details>';
+    h += codexCard();
+    h += '<div class="how"><div><b>' + t('走') + '</b>' + t('倚天年间，十二处地方，大事到了日子就会发生，你可以赶上，也可以错过。') + '</div><div><b>' + t('练') + '</b>' + t('拜师、读秘籍、奇遇都能学武功。冒进练得快，也容易走火入魔。') + '</div><div><b>' + t('打') + '</b>' + t('回合制。对手先亮意图，看懂了再出手，打不过可以跑。') + '</div><div><b>' + t('故人') + '</b>' + t('他会长大，会抢在你前头，会在半夜敲你的门。最后一个除夕，你们在庙里见。') + '</div></div>'
+      + '</div></main>';
     return h;
   }
 
@@ -93,8 +105,9 @@
       + '<button class="logo" data-act="home" title="' + esc(t('回到开始')) + '">' + t('群') + '<i>' + t('侠') + '</i></button>'
       + '<div class="qx-when"><span class="qx-date">' + esc(dateText(S.day)) + '</span><span class="qx-age">' + t('{n} 岁', { n: QX.age() }) + '</span></div>'
       + '<div class="qx-bars">' + bar('hp', S.hp, QX.maxHp(), t('气血')) + bar('mp', S.mp, QX.maxMp(), t('内力')) + '</div>'
-      + '<div class="ctl">' + btn('char', '人物') + btn('arts', '武功') + btn('items', '物品') + (QX.CFG.companions ? btn('party', '队伍') : '') + btn('map', '地图') + btn('save', '存档') + themeBtn()
-      + '<button class="b icon-b" data-act="feedback">' + ICON.chat + '<span>' + t('反馈') + '</span></button></div></div></header>';
+      + '<div class="ctl' + (ui.more ? ' open' : '') + '">' + btn('list', '单子') + (S.deeds ? btn('mybook', '传') : '') + btn('char', '人物') + btn('arts', '武功') + btn('items', '物品') + btn('map', '地图')
+      + '<button class="b qx-moreb" data-act="more" aria-expanded="' + !!ui.more + '">' + t('更多') + '</button><span class="qx-more">' + (QX.CFG.companions ? btn('party', '队伍') : '') + btn('save', '存档') + themeBtn()
+      + '<button class="b icon-b" data-act="feedback">' + ICON.chat + '<span>' + t('反馈') + '</span></button></span></div></div></header>';
   }
 
   /* ---------- 中间：场景与此刻的事 ---------- */
@@ -105,16 +118,19 @@
   }
   function eventCard() {
     const S = QX.state(), E = S.ev;
+    const paras = (x, cls) => String(x).split('\n').filter(Boolean).map((p, i) => '<p class="' + cls + '" style="--i:' + i + '">' + esc(p) + '</p>').join('');
     let h = '<div class="card qx-ev" id="qx-ev">';
     if (E.who && QX.PEOPLE[E.who]) h += '<div class="qx-who"><canvas class="px" data-portrait="' + esc(E.who) + '" width="20" height="24"></canvas><div><h3>' + esc(E.title || QX.PEOPLE[E.who].name) + '</h3><small>' + esc(typeof QX.PEOPLE[E.who].title === 'function' ? QX.PEOPLE[E.who].title(QX.G()) : QX.PEOPLE[E.who].title || '') + '</small></div></div>';
     else if (E.title) h += '<h3 class="qx-evt">' + esc(E.title) + '</h3>';
     // 和人说话：先写他此刻待你怎样（四档加一句，不显示数字）
     if (E.talk && E.mood) h += '<p class="qx-mood"><span class="qx-cred t-' + esc(E.tier) + '">' + esc(t(E.tier)) + '</span> ' + esc(E.mood) + '</p>';
-    if (E.text && !(E.res && !E.choices.length && E.talk)) h += '<p class="qx-text">' + esc(E.text) + '</p>';
+    if (E.text && !(E.res && !E.choices.length && E.talk)) h += (E.picked && cinema() ? '' : paras(E.text, 'qx-text'));
     if (E.res !== null && E.res !== undefined && !E.choices.length) {
       if (E.picked) h += '<p class="qx-picked">' + esc(t('你选择：')) + esc(E.picked) + '</p>';
       if (E.roll) h += '<p class="roll ' + (E.roll.great ? 'great' : E.roll.ok ? 'ok' : 'no') + '">' + esc(t(E.roll.great ? '{k}判定大成功（成功率 {p}%）' : E.roll.ok ? '{k}判定成功（成功率 {p}%）' : '{k}判定失败（成功率 {p}%）', { k: t(E.roll.k) + (E.roll.lv ? ' · ' + t(E.roll.lv) : ''), p: E.roll.p })) + '</p>';
-      if (E.res) h += '<div class="result"><p>' + esc(E.res) + '</p></div>';
+      if (E.res) h += '<div class="result">' + paras(E.res, 'qx-rp') + '</div>';
+      // 这个选择写进了这一局的书
+      if (E.hui) h += '<p class="qx-hui"><small>' + t('写进你的传') + '</small><b>' + esc(E.hui) + '</b></p>';
       h += '<div class="choices"><button class="b primary big" data-act="cont" id="cont">' + t('继续') + '</button></div>';
     } else {
       h += '<div class="choices">' + E.choices.map((c, i) => '<button class="choice" data-act="choose" data-i="' + i + '"' + (c.dis ? ' disabled aria-disabled="true"' : '') + '><span class="t"><kbd>' + (i + 1) + '</kbd> ' + esc(c.t) + '</span><span class="m">'
@@ -128,18 +144,18 @@
     const F = QX.state().fight;
     const unit = (u, i, foe) => '<button class="qx-unit' + (foe ? ' foe' : '') + (u.hp <= 0 ? ' down' : '') + (foe && F.target === i ? ' tgt' : '') + '"' + (foe ? ' data-act="target" data-i="' + i + '"' : ' disabled') + '><b>' + esc(u.name) + '</b>'
       + '<span class="qx-track hp"><i style="width:' + Math.max(0, Math.round((u.hp / u.max) * 100)) + '%"></i></span><small>' + Math.max(0, u.hp) + '/' + u.max + (u.id === 'me' ? ' · ' + t('内力') + ' ' + u.mp + '/' + u.maxMp : '') + '</small>'
-      + (foe && u.hp > 0 && !F.result ? '<small class="qx-int ' + QX.foeIntent(i) + '">' + esc(t('擅长{s}', { s: u.style })) + ' · ' + esc(t('意图_' + QX.foeIntent(i))) + '</small>' : '') + '</button>';
+      + (foe && u.hp > 0 && !F.result ? '<small class="qx-int ' + QX.foeIntent(i) + '">' + esc(t('擅长{s}', { s: u.style })) + ' · ' + esc(QX.tx('意图_' + QX.foeIntent(i))) + '</small>' : '') + '</button>';
     // 小擂台：左边是你，右边是此刻的目标；出招、挨打时在这里放动画（fightFx）
     const tg = F.foes[F.target] && F.foes[F.target].hp > 0 ? F.foes[F.target] : F.foes.find((x) => x.hp > 0) || F.foes[0];
     const stage = '<div class="qx-stage" aria-hidden="true"><div class="qx-actor" id="fx-me"><canvas class="px" data-portrait="me" width="20" height="24"></canvas></div>'
-      + '<div class="qx-actor foe" id="fx-foe"><span class="qx-foeglyph">' + esc(String(tg.name).slice(0, 1)) + '</span><small>' + esc(tg.name) + '</small></div></div>';
+      + '<div class="qx-actor foe" id="fx-foe">' + (QX.PEOPLE[tg.id] ? '<canvas class="px" data-portrait="' + esc(tg.id) + '" width="20" height="24"></canvas>' : '<span class="qx-foeglyph">' + esc(String(tg.name).slice(0, 1)) + '</span>') + '<small>' + esc(tg.name) + '</small></div></div>';
     let h = '<div class="card qx-fight" id="qx-ev"><div class="card-h"><h3>' + t('交手') + '</h3><small>' + t('第 {n} 回合', { n: F.round }) + '</small>'
       + (F.result ? '' : '<button class="b" data-act="auto" aria-pressed="' + !!F.auto + '">' + t(F.auto ? '停止自动' : '自动战斗') + '</button>') + '</div>'
       + stage + '<div class="qx-side"><div class="qx-units">' + F.foes.map((u, i) => unit(u, i, true)).join('') + '</div><div class="qx-vs">' + t('对') + '</div><div class="qx-units">' + F.allies.map((u, i) => unit(u, i, false)).join('') + '</div></div>'
       + '<ol class="qx-flog">' + F.lines.slice(-7).map((l) => '<li>' + esc(l) + '</li>').join('') + '</ol>';
     if (F.result) h += '<div class="choices"><button class="b primary big" data-act="fightdone" id="cont">' + t('继续') + '</button></div>';
     else {
-      if (F.allies.length > 1) h += '<div class="qx-cmds">' + ['focus', 'guard', 'free'].map((c) => '<button class="b' + (F.cmd === c ? ' primary' : '') + '" data-act="fightcmd" data-c="' + c + '"' + (F.auto ? ' disabled' : '') + '>' + esc(t('同伴指令_' + c)) + '</button>').join('') + '</div>';
+      if (F.allies.length > 1) h += '<div class="qx-cmds">' + ['focus', 'guard', 'free'].map((c) => '<button class="b' + (F.cmd === c ? ' primary' : '') + '" data-act="fightcmd" data-c="' + c + '"' + (F.auto ? ' disabled' : '') + '>' + esc(QX.tx('同伴指令_' + c)) + '</button>').join('') + '</div>';
       h += '<div class="qx-opts">' + QX.fightOptions().map((o, i) => '<button class="choice qx-opt" data-act="fight" data-i="' + i + '"' + (o.dis || F.auto ? ' disabled' : '') + '><span class="t">' + esc(t(o.label)) + '</span><span class="m">' + esc(o.dis || t(o.sub)) + (o.cost ? ' · ' + t('内力') + ' ' + o.cost : '') + '</span></button>').join('') + '</div>'
         + '<p class="hint" style="margin-top:8px">' + t('点对手的名字可以换目标。看对手的意图：重击用闪避，普通招架可以反击，蓄力时打断它，对手防守时别硬打。拳掌克兵器，兵器克内功，内功克拳掌。') + '</p>';
     }
@@ -147,14 +163,35 @@
   }
   const ACT_LABEL = { explore: ['探索', '三天'], shop: ['店铺', '买药、买书'], inn: ['住店', ''], ask: ['打听', ''], clinic: ['医馆', ''], work: ['做工', '五天，挣点银子'],
     smith: ['铁匠铺', '兵器、护身、鞋，修装备'], bankui: ['钱庄', '存着的钱抢不走'], trade: ['货栈', '进货、出货'], escort: ['镖局', '押镖挣镖银'], donate: ['门派捐献', ''], chore: ['门派差事', '十天，升门中地位'], practise: ['练功', '十天'], rest: ['打坐', '三天，回气血'], wait: ['等候', '一个月'], travel: ['出行', '看地图'], retire: ['了结江湖', '结束这一局'] };
+  // 天天能做的营生：跟故事分开摆，不抢眼
+  const DAILY = ['bounty', 'gamble', 'rob_road', 'cp_zhou_drink'];
+  const MAIN = ['explore', 'practise', 'travel', 'chore', 'rest'];
+  function leadsHtml() {
+    const S = QX.state(), L = QX.saga.leads(); if (!L.length) return '';
+    return '<div class="lbl">' + t('眼下') + (S.day < 90 ? '<small>' + t('不知道做什么，就从这里挑一条') + '</small>' : '') + '</div><ul class="qx-leads">' + L.map((x) => {
+      let b = '';
+      if (x.k === '除夕') b = '<button class="b" data-act="do" data-k="retire">' + t(S.gu ? '回破庙' : '了结') + '</button>';
+      else if (x.k === '学武') b = '';
+      else if (x.loc === S.loc && x.wait > 0) b = '<button class="b" data-act="do" data-k="until" data-id="' + x.wait + '">' + t('等到那天') + '</button>';
+      else if (x.loc === S.loc) b = '<span class="qx-muted">' + t('就在这里') + '</span>';
+      else if (x.loc) { const rt = QX.route(x.loc, QX.canHorse() && ui.horse); b = rt ? '<button class="b" data-act="go" data-id="' + esc(x.loc) + '"' + (rt.why ? ' disabled title="' + esc(rt.why) + '"' : '') + '>' + esc(QX.LOCS[x.loc].short) + ' · ' + t('{n} 天', { n: rt.days }) + '</button>' : ''; }
+      return '<li class="k-' + esc(x.k) + '"><span class="qx-cred">' + esc(t(x.k)) + '</span><span class="tx">' + esc(x.t) + '</span>' + b + '</li>';
+    }).join('') + '</ul>';
+  }
   function actionsCard() {
-    const acts = QX.actions();
-    const people = acts.filter((a) => a.k === 'talk'), evs = acts.filter((a) => a.k === 'ev'), rest = acts.filter((a) => a.k !== 'talk' && a.k !== 'ev');
+    const S = QX.state(), acts = QX.actions();
+    const people = acts.filter((a) => a.k === 'talk'), all = acts.filter((a) => a.k === 'ev'), evs = all.filter((a) => !DAILY.includes(a.id)), day = all.filter((a) => DAILY.includes(a.id)), rest = acts.filter((a) => a.k !== 'talk' && a.k !== 'ev' && a.k !== 'retire');
+    const main = MAIN.map((k) => rest.find((a) => a.k === k)).filter(Boolean), town = rest.filter((a) => !MAIN.includes(a.k));
+    const subOf = (a) => { const L = ACT_LABEL[a.k] || [a.k, '']; return a.k === 'inn' ? t('{n} 两，一夜', { n: a.cost }) : a.k === 'ask' ? t('{n} 两，问大事、问人', { n: a.cost }) : a.k === 'clinic' ? t('{n} 两，治一层内伤', { n: a.cost }) : a.k === 'donate' ? t('{n} 两，抵三十天差事', { n: a.cost }) : t(L[1]); };
     let h = '<div class="card qx-acts" id="qx-ev">';
     if (ui.toast) h += '<div class="result qx-toast"><p>' + esc(ui.toast) + '</p></div>';
-    if (people.length) h += '<div class="lbl">' + t('这里的人') + '</div><div class="qx-grid">' + people.map((a) => '<button class="qx-act person" data-act="do" data-k="talk" data-id="' + esc(a.id) + '"><canvas class="px" data-portrait="' + esc(a.id) + '" width="20" height="24"></canvas><span><b>' + esc(a.label) + '</b><small>' + esc(a.sub) + '</small></span></button>').join('') + '</div>';
+    if (ui.confirmRetire && QX.canRetire()) h += '<div class="result qx-toast"><p>' + t(S.gu ? '回破庙去，日子会一直走到这一年的除夕。这一局就到最后一夜了。' : '这一局到此为止。') + '</p><div class="end-btns"><button class="b primary" data-act="retire">' + t(S.gu ? '动身' : '了结江湖') + '</button><button class="b" data-act="noretire">' + t('再走走') + '</button></div></div>';
+    h += leadsHtml();
+    if (people.length) h += '<div class="lbl">' + t('这里的人') + '</div><div class="qx-grid">' + people.map((a) => '<button class="qx-act person' + (a.id === 'guren' ? ' guren' : '') + '" data-act="do" data-k="talk" data-id="' + esc(a.id) + '"><canvas class="px" data-portrait="' + esc(a.id) + '" width="20" height="24"></canvas><span><b>' + esc(a.label) + '</b><small>' + esc(a.sub) + '</small></span></button>').join('') + '</div>';
     if (evs.length) h += '<div class="lbl">' + t('可以去做的事') + '</div><div class="qx-grid">' + evs.map((a) => '<button class="qx-act ev" data-act="do" data-k="ev" data-id="' + esc(a.id) + '"><span><b>' + esc(a.label) + '</b></span></button>').join('') + '</div>';
-    h += '<div class="lbl">' + t('行动') + '</div><div class="qx-grid">' + rest.map((a) => { const L = ACT_LABEL[a.k] || [a.k, '']; const sub = a.k === 'inn' ? t('{n} 两，一夜', { n: a.cost }) : a.k === 'ask' ? t('{n} 两，问大事、问人', { n: a.cost }) : a.k === 'clinic' ? t('{n} 两，治一层内伤', { n: a.cost }) : a.k === 'donate' ? t('{n} 两，抵三十天差事', { n: a.cost }) : t(L[1]); return '<button class="qx-act' + (a.k === 'retire' ? ' end' : '') + '" data-act="do" data-k="' + a.k + '"><span><b>' + t(L[0]) + '</b><small>' + esc(sub) + '</small></span></button>'; }).join('') + '</div>';
+    h += '<div class="lbl">' + t('行动') + '</div><div class="qx-grid qx-main5">' + main.map((a) => '<button class="qx-act" data-act="do" data-k="' + a.k + '"><span><b>' + t((ACT_LABEL[a.k] || [a.k])[0]) + '</b><small>' + esc(subOf(a)) + '</small></span></button>').join('') + '</div>';
+    if (town.length || day.length) h += '<div class="lbl">' + t(QX.LOCS[S.loc].inn ? '街上' : '别的') + '</div><div class="qx-town">' + town.map((a) => '<button class="b" data-act="do" data-k="' + a.k + '" title="' + esc(subOf(a)) + '">' + t((ACT_LABEL[a.k] || [a.k])[0]) + (a.cost ? '<small>' + t('{n} 两', { n: a.cost }) + '</small>' : '') + '</button>').join('')
+      + day.map((a) => '<button class="b" data-act="do" data-k="ev" data-id="' + esc(a.id) + '">' + esc(a.label) + '</button>').join('') + '</div>';
     return h + '</div>';
   }
 
@@ -186,11 +223,11 @@
   }
   function statusCard() {
     const S = QX.state();
-    const sect = S.sect ? QX.SECTS[S.sect].name + ' · ' + QX.rankName() : t('无门无派');
+    const sect = S.sect ? QX.SECTS[S.sect].name + ' · ' + QX.sectRank() : t('无门无派');
     return '<div class="card"><div class="card-h"><h3>' + esc(S.name) + '</h3><small>' + esc(t(S.sex)) + ' · ' + esc(QX.ORIGINS.find((o) => o.id === S.origin).name) + '</small></div>'
       + '<p class="qx-way">' + ic('门派') + esc(sect) + '</p>'
       + '<div class="qx-apts">' + APT.map(aptRow).join('') + '</div>' + bodyNote(S)
-      + '<p class="qx-way"><b>' + esc(QX.rankName()) + '</b> · ' + esc(t(deWord(S.st.品德))) + ' · ' + esc(t(fameWord(S.st.声望))) + ' · ' + t('银两') + ' ' + Math.round(S.st.银两) + (S.bank ? ' · ' + t('钱庄 {n}', { n: S.bank }) : '') + (QX.cargoCount() ? ' · ' + t('货 {n} 包', { n: QX.cargoCount() }) : '') + '</p>'
+      + '<p class="qx-way"><b>' + esc(QX.rankName()) + '</b> · ' + esc(t(deWord(S.st.品德))) + ' · ' + t('银两') + ' ' + Math.round(S.st.银两) + (S.bank ? ' · ' + t('钱庄 {n}', { n: S.bank }) : '') + (QX.cargoCount() ? ' · ' + t('货 {n} 包', { n: QX.cargoCount() }) : '') + '</p>'
       + '<p class="qx-way qx-gear">' + QX.SLOTS.map((sl) => { const x = S.gear && S.gear[sl]; return x ? '<span class="' + (x.wear >= QX.gearDur(x.id) ? 'qx-badv' : '') + '">' + esc(QX.GEAR[x.id].name) + '</span>' : '<span class="qx-muted">' + t('无{a}', { a: t(sl) }) + '</span>'; }).join(' · ') + '</p>'
       + tasksHtml(S)
       + '<div class="qx-zx" title="' + esc(t('品德') + ' ' + Math.round(S.st.品德)) + '"><i style="left:' + S.st.品德 + '%"></i></div><div class="qx-zxl"><span>' + t('魔') + '</span><span>' + t('侠') + '</span></div></div>';
@@ -200,10 +237,40 @@
     return '<div class="card"><div class="card-h"><h3>' + t('同伴') + '</h3><small>' + S.party.length + '/' + QX.CFG.partyMax + '</small></div>'
       + (S.party.length ? '<div class="rows">' + S.party.map((p) => '<div class="row"><span class="nm">' + esc(QX.PEOPLE[p].name) + '</span><span class="v qx-muted">' + esc(typeof QX.PEOPLE[p].title === 'function' ? QX.PEOPLE[p].title(QX.G()) : QX.PEOPLE[p].title) + '</span></div>').join('') + '</div>' : '<p class="empty">' + t('独自一人。') + '</p>') + '</div>';
   }
+  /* 故人：他此刻是什么光景。只写你能知道的 */
+  function gurenCard() {
+    const S = QX.state(), u = S.gu; if (!u || !u.path) return '';
+    const P = QX.PEOPLE.guren, b = QX.saga.bond(), tr = QX.affTier('guren'), w = QX.where('guren');
+    const line = { dead: t('不在了。'), gone: t('再没有消息。') }[b] || (u.jailed ? t('被王府的人带走了。') : w === 'party' ? t('走在你身边。') : w ? t('在{a}。', { a: QX.LOCS[w].short }) : '');
+    return '<div class="card qx-gu"><div class="card-h"><h3>' + t('故人') + '</h3><small>' + esc(t(u.left ? '离开了师门' : QX.saga.PATHS[u.path].name)) + '</small></div>'
+      + '<div class="qx-who"><canvas class="px" data-portrait="guren" width="20" height="24"></canvas><div><b class="nm">' + esc(u.name) + '</b>' + (b === 'dead' || b === 'gone' ? '' : ' <span class="qx-cred t-' + esc(tr) + '">' + esc(t(tr)) + '</span>') + '<br><small class="qx-muted">' + esc(line) + (u.relics.length && b !== 'dead' ? ' ' + t('手里有') + u.relics.map((r) => QX.ITEMS[r].name).map(esc).join('、') + '。' : '') + '</small></div></div>'
+      + (w && w !== 'party' && w !== S.loc && S.ev === null ? '<button class="b qx-look" data-act="look" data-id="' + esc(w) + '">' + t('去看看') + '</button>' : '') + '</div>';
+  }
   function relicCard() {
     const S = QX.state();
     return '<div class="card"><div class="card-h"><h3>' + t('十四件信物') + '</h3><small>' + S.relics.length + '/14</small></div><div class="qx-relics">'
-      + QX.relicIds().map((r) => '<span class="qx-relic' + (S.relics.includes(r) ? ' got' : '') + '" title="' + esc(S.relics.includes(r) ? QX.ITEMS[r].d : t('还没找到')) + '">' + esc(S.relics.includes(r) ? QX.ITEMS[r].name : '？') + '</span>').join('') + '</div></div>';
+      + QX.relicIds().map((r) => { const got = S.relics.includes(r), li = QX.saga.listed(r); return '<span class="qx-relic' + (got ? ' got' : li ? ' li' : '') + '">' + esc(got || li ? QX.ITEMS[r].name : '？') + '</span>'; }).join('') + '</div><button class="b qx-look" style="margin:10px 0 0" data-act="open" data-v="list">' + t('看下落') + '</button></div>';
+  }
+  /* 单子：每件信物此刻的下落。没认出来的只写问号，找故人对一对、打听都能认出更多 */
+  function listModal() {
+    const S = QX.state(), ids = QX.relicIds(), un = ids.filter((r) => !S.relics.includes(r) && !QX.saga.listed(r)).length;
+    const row = (r) => {
+      const got = S.relics.includes(r); if (!got && !QX.saga.listed(r)) return '';
+      const h = got ? null : QX.saga.hint(r), rt = h && h.loc && h.loc !== S.loc && QX.locKnown(h.loc) ? QX.route(h.loc, QX.canHorse() && ui.horse) : null;
+      return '<div class="row' + (got ? ' got' : '') + '"><span class="qx-irow">' + ic('信物', r) + '<span><b class="nm">' + esc(QX.ITEMS[r].name) + '</b><br><small class="qx-muted">' + esc(got ? t('在你手里') : h ? h.t : '') + '</small></span></span><span class="v">'
+        + (rt && h.now && !S.ev ? '<button class="b" data-act="go" data-id="' + esc(h.loc) + '"' + (rt.why ? ' disabled title="' + esc(rt.why) + '"' : '') + '>' + esc(QX.LOCS[h.loc].short) + ' · ' + t('{n} 天', { n: rt.days }) + '</button>' : h && h.now && h.loc === S.loc ? '<span class="qx-muted">' + t('就在这里') + '</span>' : '') + '</span></div>';
+    };
+    return modal(t('单子') + ' · ' + S.relics.length + '/14', '<p class="qx-muted">' + t(S.gu ? '汝阳王府要在八年内收齐的十四件东西。除夕一把火烧净，叫天下再没有江湖。' : '散在天下的十四件信物。') + '</p><div class="rows qx-list">' + ids.filter((r) => !S.relics.includes(r)).map(row).join('') + ids.filter((r) => S.relics.includes(r)).map(row).join('') + '</div>'
+      + (un ? '<p class="hint">' + t('还有 {n} 件，你不知道是什么。', { n: un }) + (S.gu && !S.gu.dead && !S.gu.gone ? t('跟{a}对一对，也许就知道了。', { a: S.gu.nick }) : t('去客店打听打听。')) + '</p>' : ''));
+  }
+  /* 我的传：写到第几回了 */
+  const chapterList = (ch) => '<ol class="qx-toc">' + ch.map((x, i) => '<li style="--i:' + i + '"><small>' + esc(x.n) + '</small><b>' + esc(x.a) + '</b><b>' + (x.b ? esc(x.b) : '<span class="qx-muted">' + t('未完') + '</span>') + '</b></li>').join('') + '</ol>';
+  function mybookModal() {
+    const S = QX.state(), ch = QX.saga.chapters();
+    return modal('《' + S.name + '传》', (ch.length ? chapterList(ch) : '<p class="empty">' + t('还没有写下第一回。') + '</p>') + '<p class="hint">' + t('要紧的抉择会写成回目。这一局走完，就成了一本书，留在书架上。') + '</p>');
+  }
+  function bookModal(b) {
+    return modal(b.t, '<p class="qx-epi">' + t('人称') + '「' + esc(b.epi) + '」</p><p class="qx-muted">' + esc(b.title) + ' · ' + t('信物') + ' ' + b.n + '/14 · ' + esc(dateText(b.d)) + '</p>' + chapterList(b.ch) + '<p class="qx-text">' + esc(b.text) + '</p><p class="qx-text">' + esc(b.fate || '') + '</p>');
   }
   function newsCard() {
     const S = QX.state();
@@ -226,7 +293,7 @@
   function charModal() {
     const S = QX.state();
     const row = (k, v) => '<div class="row"><span class="k qx-irow">' + ic(k) + t(k) + '</span><span class="v">' + v + '</span></div>';
-    const sect = S.sect ? QX.SECTS[S.sect].name + ' · ' + QX.rankName() : t('无门无派');
+    const sect = S.sect ? QX.SECTS[S.sect].name + ' · ' + QX.sectRank() : t('无门无派');
     const head = '<div class="qx-charhead"><canvas class="px" data-portrait="me" width="20" height="24"></canvas><div><h3>' + esc(S.name) + '</h3><p class="qx-muted">' + esc(t(S.sex)) + ' · ' + t('{n} 岁', { n: QX.age() }) + ' · ' + esc(sect) + '</p>'
       + '<p class="qx-muted">' + esc(QX.ORIGINS.find((o) => o.id === S.origin).name) + '</p></div></div>';
     const injPct = Math.round(QX.INJ.hit * S.inj * 100);
@@ -359,8 +426,30 @@
   }
 
   /* ---------- 结局 ---------- */
+  /* 结局写成一页书：书名、名号、回目、正文、他后来、后来的他们 */
+  function bookEnd(S, o) {
+    const b = o.book, dead = o.kind === 'dead', flags = Object.keys(S.flags).filter((f) => QX.FLAGS[f]);
+    return '<main class="qx-book"><canvas class="px" id="temple" aria-hidden="true"></canvas><div class="qx-page">'
+      + '<div class="qx-title"><div><h1>' + esc(b.t) + '</h1><p class="qx-epi">' + t('人称') + '「' + esc(b.epi) + '」</p></div><div class="qx-seal">' + b.title.split(' · ').map((x) => '<span>' + esc(x) + '</span>').join('') + '</div></div>'
+      + chapterList(b.ch)
+      + '<p class="qx-text">' + esc(b.text).replace(/\n/g, '<br>') + '</p>' + (b.fate ? '<p class="qx-text">' + esc(b.fate) + '</p>' : '')
+      + (b.after.length ? '<h3>' + t('后来的他们') + '</h3>' + b.after.map((x) => '<p class="qx-text sm">' + esc(x) + '</p>').join('') : '')
+      + '<p class="qx-tail">' + esc(b.tail) + '</p>'
+      + '<div class="end-btns"><button class="b primary big" data-act="bookimg">' + t('存成一张图') + '</button><button class="b big" data-act="booktext">' + t('复制文字') + '</button><button class="b big" data-act="again">' + t('再翻开一本') + '</button></div>' + (ui.shareMsg ? '<p class="hint">' + esc(ui.shareMsg) + '</p>' : '')
+      + '<p class="hint">' + t(dead ? '倒在半路，也是一本书。' : '下一回，在庙里换一个选法：包袱给谁，谁藏起来，天亮跟谁走。他会变成另一个人，你也会。') + '</p></div>'
+      + '<div class="qx-start-in"><div class="card"><div class="big-num"><div><span>' + t('信物') + '</span><b>' + S.relics.length + '/14</b></div><div><span>' + t('品德') + '</span><b>' + Math.round(S.st.品德) + '</b></div><div><span>' + t('声望') + '</span><b>' + Math.round(S.st.声望) + '</b></div><div><span>' + t('战绩') + '</span><b>' + S.wins + '/' + S.fights + '</b></div></div></div>'
+      + '<div class="card">' + relicsList(S) + '</div>'
+      + (flags.length ? '<details class="card qx-fold"><summary><b>' + t('江湖因你而变') + '</b><small>' + flags.length + '</small></summary><ul class="ulist">' + flags.map((f) => '<li class="mod">' + esc(QX.FLAGS[f]) + '</li>').join('') + '</ul></details>' : '')
+      + '<div class="end-btns"><button class="b" data-act="home">' + t('回到开始') + '</button>' + (QX.slots().manual ? '<button class="b" data-act="load" data-v="manual">' + t('读取手动存档') + '</button>' : '') + '</div></div></main>';
+  }
+  const shareUrl = () => CFG.siteUrl || location.href.split('?')[0];
+  function bookText() {
+    const S = QX.state(), b = S.over.book;
+    return b.t + '　' + b.title + '\n' + t('人称') + '「' + b.epi + '」\n\n' + b.ch.map((x) => x.n + '　' + x.a + '　' + x.b).join('\n') + '\n\n' + b.text + '\n\n' + t('《群侠》，你的江湖会写成哪一本？') + '\n' + shareUrl();
+  }
   function endView() {
     const S = QX.state(), o = S.over;
+    if (o.book) return bookEnd(S, o);
     const title = o.kind === 'dead' ? t('命丧江湖') : o.title;
     const text = o.kind === 'dead' ? o.text : o.text;
     return '<main class="end"><div class="stele"><div class="vname">' + esc(S.name) + '</div><div class="yrs">' + esc(dateText(S.day)) + '</div><div class="words">' + esc(title) + '</div><div class="cause">' + esc(o.kind === 'xia' ? t('侠') : o.kind === 'mo' ? t('魔') : t('死')) + '</div></div>'
@@ -381,20 +470,52 @@
     else if (S.over) h = endView();
     else {
       setMe();
+      if (cinema()) return cineRender(S, y);
       // 打架用弹框：盖在画面上，点外面不关
       const mid = S.fight ? '' : S.ev ? eventCard() : actionsCard();
-      h = topView() + '<div class="qx-shell"><div class="col qx-main">' + sceneCard() + mid + '</div><aside class="col qx-sidecol">' + statusCard() + (QX.CFG.companions ? partyCard() : '') + newsCard() + '</aside></div>';
-      const M = { char: charModal, arts: artsModal, items: itemsModal, party: partyModal, map: mapModal, shop: shopModal, save: saveModal, smith: smithModal, bank: bankModal, trade: tradeModal, escort: escortModal };
+      h = topView() + '<div class="qx-shell"><div class="col qx-main">' + sceneCard() + mid + '</div><aside class="col qx-sidecol">' + statusCard() + gurenCard() + (QX.CFG.companions ? partyCard() : '') + relicCard() + newsCard() + '</aside></div>';
+      const M = { char: charModal, arts: artsModal, items: itemsModal, party: partyModal, map: mapModal, shop: shopModal, save: saveModal, smith: smithModal, bank: bankModal, trade: tradeModal, escort: escortModal, list: listModal, mybook: mybookModal };
       if (S.fight) h += '<div class="overlay center"><div class="modal qx-modal wide qx-fightm" role="dialog" aria-modal="true" aria-label="' + esc(t('交手')) + '">' + fightCard() + '</div></div>';
       else if (ui.modal && M[ui.modal]) h += M[ui.modal]();
     }
+    const bk = ui.book != null && QX.saga.shelf()[ui.book];
+    if (bk && (!S || ui.screen === 'start')) h += bookModal(bk);
+    if (ui.img && S && S.over) h += modal(t('存成一张图'), '<img class="qx-img" src="' + ui.img + '" alt="' + esc(S.over.book.t) + '"><p class="hint">' + t('没有自动下载的话，长按或右键图片保存。') + '</p>', 'wide');
     if (ui.fb) h += feedbackModal();
     app.innerHTML = h;
     paint();
     window.scrollTo(0, y);
   }
+  /* 开篇和最后一夜：收起顶栏和右栏，只剩画面、文字、选项 */
+  function cinema() { const S = QX.state(); return !!(S && ui.screen !== 'start' && !S.over && (S.pro || S.finale || (S.ev && S.ev.id === 'pro_4'))); }
+  let fightHtml = () => '<div class="overlay center"><div class="modal qx-modal wide qx-fightm" role="dialog" aria-modal="true" aria-label="' + esc(t('交手')) + '">' + fightCard() + '</div></div>';
+  function cineRender(S, y) {
+    app.innerHTML = '<main class="qx-cine"><canvas class="px" id="temple" aria-label="' + esc(t('大雪里的破庙')) + '"></canvas><div class="qx-cine-in">' + (S.ev ? eventCard() : S.fight ? '' : '<div class="card"><button class="b primary big" data-act="cont" id="cont">' + t('继续') + '</button></div>') + '</div></main>' + (S.fight ? fightHtml() : '') + (ui.fb ? feedbackModal() : '');
+    paint();
+    window.scrollTo(0, y);
+  }
+  // 此刻破庙里是什么样子：由正在发生的事决定
+  let sceneT0 = 0, sceneKey = '';
+  function templeOpt() {
+    const S = QX.state(), narrow = window.innerWidth <= 820, size = { w: narrow ? 200 : 300, h: narrow ? 92 : 104 };
+    if (!S || ui.screen === 'start') return () => Object.assign({ mode: 'night', kids: true, bag: true }, size, { w: narrow ? 200 : 340, h: narrow ? 128 : 128, torch: 0.3 + 0.2 * Math.sin((QX._templeT || 0) * 0.15) });
+    const me = meLook(), P = QX.PEOPLE.guren.look, robe = [me.robe, P.robe || '#8a6a5a'], hair = [S.sex === '女' ? 1 : 0, S.gu && S.gu.sex === '女' ? 1 : 0];
+    const b = QX.saga.bond(), both = !['dead', 'gone'].includes(b), id = (S.ev && S.ev.id) || (S.fight && S.fight.after && S.fight.after.ev) || '', done = !!(S.ev && S.ev.res !== null);
+    const key = id + done; if (key !== sceneKey) { sceneKey = key; sceneT0 = QX._templeT || 0; }
+    const rise = (a, z, sec) => { const k = Math.min(1, ((QX._templeT || 0) - sceneT0) / sec); return a + (z - a) * k; };
+    const base = Object.assign({ robe, hair, both }, size);
+    if (S.over) { const o = S.over; return () => Object.assign(base, { mode: o.kind === 'dead' ? 'night' : 'dawn', kids: false, both: both && ['same', 'again', 'almost'].includes(o.tie), arm: o.why === 'miao', out: ['same', 'apart', 'almost'].includes(o.tie) }); }
+    return () => Object.assign(base, {
+      pro_1: { mode: 'night', kids: true, bag: !done || S.gu.bag !== 'burn', torch: rise(0.05, 0.5, 14) }, pro_2: done ? { mode: 'night', kids: true, out: S.gu.hide === 'both', torch: rise(0.9, 0.2, 10) } : { mode: 'night', kids: true, torch: rise(0.5, 0.94, 14) },
+      pro_3: { mode: 'dawn', kids: true, out: true, fire: false }, pro_4: { mode: 'dawn', kids: true, out: true, both: false, fire: false },
+      fin_1: { mode: 'night', kids: false, torch: b === 'foe' ? 0.94 : null, both: both && b !== 'foe' }, fin_2: { mode: 'night', kids: false, torch: done ? null : rise(0.2, 0.92, 12) }, fin_foe: { mode: 'night', kids: false, out: true, torch: 0.94 }, fin_foe2: { mode: 'night', kids: false, out: true, torch: 0.9 },
+      fin_3: { mode: 'dawn', kids: false }, fin_4: { mode: 'dawn', kids: false, out: true },
+    }[id] || { mode: 'night', kids: !!S.pro });
+  }
   function paint() {
     const S = QX.state();
+    const tp = document.getElementById('temple');
+    if (tp && QX.playTemple) { if (S && ui.screen !== 'start') setMe(); QX.playTemple(tp, templeOpt()); }
     if (QX.paintIcons) QX.paintIcons(app);
     const mb = document.getElementById('qx-mapbg');
     if (mb && QX.drawMap) QX.drawMap(mb);
@@ -414,7 +535,7 @@
     if (dealt) { bump(me, 'lunge'); fxEl(foe, 'qx-slash'); fxEl(foe, 'qx-dmg hit', '-' + dealt); }
     if (took) setTimeout(() => { bump(me, 'shake'); fxEl(me, 'qx-dmg hurt', '-' + took); }, 200);
   }
-  function focusMid() { const el = document.getElementById('qx-ev'); if (el && window.innerWidth <= 820) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  function focusMid() { if (cinema()) { window.scrollTo(0, 0); return; } if (QX.state() && QX.state().over) { window.scrollTo(0, 0); return; } const el = document.getElementById('qx-ev'); if (el && window.innerWidth <= 820) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   function stopAuto() { if (ui.autoT) { clearInterval(ui.autoT); ui.autoT = null; } }
   function startAuto() {
     stopAuto();
@@ -425,14 +546,34 @@
   function act(a, d) {
     const S = QX.state();
     switch (a) {
-      case 'form': ui.form[d.k] = d.v; render(); break;
-      case 'new': { const n = document.getElementById('f-name'); if (n) ui.form.name = n.value; QX.newGame(ui.form); ui.screen = 'game'; ui.toast = ''; ui.modal = null; render(); window.scrollTo(0, 0); break; }
+      case 'form': ui.form[d.k] = d.v; ui.formOpen = true; render(); break;
+      case 'rename': ui.form.name = ''; ui.formOpen = true; render(); break;
+      case 'book': ui.book = Number(d.i); render(); break;
+      case 'more': ui.more = !ui.more; render(); break;
+      case 'again': ui.form.name = S.name; ui.form.sex = S.sex; act('new', {}); break;
+      case 'retire': ui.confirmRetire = false; QX.act('retire'); render(); window.scrollTo(0, 0); break;
+      case 'noretire': ui.confirmRetire = false; render(); break;
+      case 'booktext': { const ok = () => { ui.shareMsg = t('已复制，可以发给朋友。'); render(); }; const no = () => { ui.shareMsg = t('复制失败，请手动选中文字复制。'); render(); }; try { navigator.clipboard.writeText(bookText()).then(ok, no); } catch (e) { no(); } break; }
+      case 'bookimg': {
+        const b = S.over.book, me = meLook(), P = QX.PEOPLE.guren.look, bd = QX.saga.bond();
+        const cv = QX.bookImage(Object.assign({ art: { kids: true, bag: b.bag !== 'burn', torch: 0.6, robe: [me.robe, P.robe], hair: [S.sex === '女' ? 1 : 0, S.gu && S.gu.sex === '女' ? 1 : 0] } }, b), { relics: S.relics.length, url: shareUrl(), bond: bd });
+        ui.img = cv.toDataURL('image/png'); render();
+        const nm = b.t.replace(/[《》]/g, '') + '.png';
+        cv.toBlob((bl) => {
+          if (!bl) return;
+          const f = typeof File === 'function' ? new File([bl], nm, { type: 'image/png' }) : null;
+          if (f && navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [f], title: b.t }).catch(() => {}); return; }
+          const a2 = document.createElement('a'); a2.href = URL.createObjectURL(bl); a2.download = nm; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000);
+        });
+        break;
+      }
+      case 'new': { const n = document.getElementById('f-name'); if (n) ui.form.name = n.value; const F = Object.assign({}, ui.form, { origin: ui.form.origin || QX.ORIGINS[Math.floor(Math.random() * QX.ORIGINS.length)].id, prologue: !ui.form.skip, sect: ui.form.skip ? ui.form.sect : '' }); QX.newGame(F); ui.shareMsg = ''; ui.img = ''; ui.screen = 'game'; ui.toast = ''; ui.modal = null; render(); window.scrollTo(0, 0); break; }
       case 'load': if (QX.load(d.v)) { ui.screen = 'game'; ui.modal = null; ui.toast = ''; render(); } break;
-      case 'home': stopAuto(); ui.screen = 'start'; ui.modal = null; ui.confirmNew = false; render(); window.scrollTo(0, 0); break;
+      case 'home': stopAuto(); ui.formOpen = false; ui.img = ''; ui.shareMsg = ''; ui.screen = 'start'; ui.modal = null; ui.confirmNew = false; render(); window.scrollTo(0, 0); break;
       case 'asknew': ui.confirmNew = true; render(); break;
       case 'cancelnew': ui.confirmNew = false; render(); break;
-      case 'open': ui.modal = d.v; ui.toast = ''; ui.confirmNew = false; render(); break;
-      case 'close': case 'bg': ui.modal = null; ui.mapHi = ''; ui.toast = ''; if (ui.fb && a === 'close') ui.fb = null; render(); break;
+      case 'open': ui.more = false; ui.modal = d.v; ui.toast = ''; ui.confirmNew = false; render(); break;
+      case 'close': case 'bg': ui.modal = null; ui.book = null; ui.img = ''; ui.mapHi = ''; ui.toast = ''; if (ui.fb && a === 'close') ui.fb = null; render(); break;
       case 'theme': { const i = THEMES.findIndex((x) => x[0] === themeNow()); const nx = THEMES[(i + 1) % THEMES.length][0]; document.documentElement.dataset.theme = nx; store.set(THEME_KEY, nx); render(); break; }
       case 'choose': {
         QX.choose(Number(d.i)); ui.toast = '';
@@ -442,6 +583,7 @@
       case 'cont': QX.cont(); ui.toast = ''; render(); focusMid(); break;
       case 'do': {
         ui.toast = '';
+        if (d.k === 'retire') { ui.confirmRetire = true; render(); focusMid(); break; }
         const MOD = { shop: 'shop', travel: 'map', practise: 'arts', smith: 'smith', bankui: 'bank', trade: 'trade', escort: 'escort' };
         if (MOD[d.k]) { ui.modal = MOD[d.k]; render(); break; }
         if (d.k === 'talk') QX.talk(d.id); else { const r = QX.act(d.k, d.id); if (r) ui.toast = r; }
@@ -498,12 +640,13 @@
   window.VG_FEEDBACK = () => act('feedback', {}); // 全站顶栏的“问题反馈”
   app.addEventListener('change', (e) => {
     if (e.target.id === 'fb-ctx' && ui.fb) ui.fb.ctx = e.target.checked;
+    if (e.target.id === 'f-skip') { ui.form.skip = e.target.checked; ui.formOpen = true; render(); }
     if (e.target.id === 'qx-horse') { ui.horse = e.target.checked; render(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.target.matches && e.target.matches('input, textarea, select')) return;
     const S = QX.state();
-    if (e.key === 'Escape' && (ui.modal || ui.fb)) { ui.modal = null; ui.fb = null; render(); return; }
+    if (e.key === 'Escape' && (ui.modal || ui.fb || ui.book != null || ui.img)) { ui.modal = null; ui.fb = null; ui.book = null; ui.img = ''; render(); return; }
     if (!S || ui.modal || ui.fb || S.over || ui.screen === 'start') return;
     if (S.ev && /^[1-9]$/.test(e.key)) { const i = Number(e.key) - 1; if (S.ev.choices[i] && !S.ev.choices[i].dis) act('choose', { i }); }
     else if ((e.key === 'Enter' || e.key === ' ') && document.getElementById('cont')) { e.preventDefault(); document.getElementById('cont').click(); }
@@ -513,7 +656,7 @@
   if (QX.load('auto') && !QX.state().over) ui.screen = 'game'; else ui.screen = 'start';
   // 截图用：?demo=1 开一局示例；&open=map 打开弹框；&fight=1 进一场战斗；&theme=light 换主题
   const q = new URLSearchParams(location.search);
-  if (q.get('demo') && !QX.state()) { QX.newGame({ name: '阿青', sex: '女', origin: 'fisher', sect: 'emei' }); ui.screen = 'game'; }
+  if (q.get('demo') && !QX.state()) { QX.newGame({ name: '阿青', sex: '女', origin: 'fisher', sect: 'emei', prologue: q.get('demo') === 'pro' }); ui.screen = 'game'; } // demo=pro 从开篇一夜开始
   if (q.get('demo') && QX.state()) {
     if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
     // &day=134,3 让日子走到那一天（看风声、传闻）；&inj=3 带上内伤
@@ -521,6 +664,7 @@
     if (q.get('inj')) { const S = QX.state(); S.inj = Number(q.get('inj')); S.mer = q.get('mer') ? 1 : 0; QX.save(); }
     if (q.get('talk')) { const S = QX.state(); S.ev = null; S.queue = []; S.loc = QX.where(q.get('talk')) || S.loc; QX.talk(q.get('talk')); }
     if (q.get('ev')) { const S = QX.state(); S.ev = null; S.mp = QX.maxMp(); if (q.get('silver')) S.st.银两 = Number(q.get('silver')); QX._internal.startEvent(q.get('ev')); }
+    if (q.get('book')) { const S = QX.state(); S.ev = null; S.queue = []; QX._internal.passDays(QX.dv(138, 12, 30) - S.day); }
     if (q.get('open')) ui.modal = q.get('open');
     if (q.get('fight')) { const S = QX.state(); S.ev = null; S.party = QX.CFG.companions ? ['zhoudian'] : []; QX.startFight({ foes: ['shanzei', 'zeitou'] }); QX.fightAct(QX.aiOption()); QX.fightAct(QX.aiOption()); }
   }

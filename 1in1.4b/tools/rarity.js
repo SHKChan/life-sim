@@ -14,7 +14,7 @@ const vm = require('vm');
 const dir = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
-  .filter((s) => !/(ui|pixel|sharecard|qrcode|rarity)\.js$/.test(s) && !/^(https?:|\/)/.test(s) && !/scenes\.js$/.test(s));
+  .filter((s) => !/(ui|pixel|hero|sharecard|qrcode|rarity)\.js$/.test(s) && !/^(https?:|\/)/.test(s) && !/scenes\.js$/.test(s));
 const store = {};
 const ctx = { console, Math, JSON, Date, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } } };
 ctx.window = ctx;

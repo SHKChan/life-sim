@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),cp=require('child_process'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),repo=path.dirname(root);
-const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|sharecard|scenes)\.js$/.test(s));
+const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('/')&&!/(ui|pixel|hero|sharecard|scenes)\.js$/.test(s));
 const sources=files.map(f=>[f,fs.readFileSync(path.join(root,f),'utf8')]);
 const owned=['data/daily.js','data/travel.js','data/pets.js','data/tech.js'];
 const previous=sources.map(([f,s])=>[f,owned.includes(f)?cp.execFileSync('git',['show','HEAD:1in1.4b/'+f],{cwd:repo,encoding:'utf8'}):s]);

@@ -16,7 +16,7 @@ const games = Number(process.argv[2]) || 300;
 let seed = Number(process.argv[3]) || 1;
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
-  .filter((s) => !/^(https?:|\/)/.test(s) && !/(ui|pixel|i18n|lang)\.js$/.test(s));
+  .filter((s) => !/^(https?:|\/)/.test(s) && !/(ui|pixel|i18n|lang|scenes|book)\.js$/.test(s));
 
 const store = {};
 const ctx = { console, Math, JSON, Date, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } } };
@@ -39,7 +39,7 @@ function rng() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 42949
 QX.rnd = rng;
 
 /* ---------- 静态检查 ---------- */
-const pixelSrc = fs.readFileSync(path.join(dir, '..', 'share', 'pixel.js'), 'utf8');
+const pixelSrc = fs.readFileSync(path.join(dir, '..', 'share', 'pixel.js'), 'utf8') + fs.readFileSync(path.join(dir, 'scenes.js'), 'utf8');
 const scenes = new Set([...pixelSrc.matchAll(/^\s{4}(\w+): \(c, r\) =>/gm)].map((m) => m[1]));
 if (QX.DUP.length) P('重复的 id：' + QX.DUP.join('、'));
 for (const id in QX.LOCS) {
@@ -59,11 +59,11 @@ for (const o of QX.ORIGINS) { if (!QX.LOCS[o.loc]) P('出身 ' + o.id + ' 的地
 const comps = [];
 for (const id in QX.PEOPLE) {
   const p = QX.PEOPLE[id];
-  for (const a of p.at || []) if (!QX.LOCS[a.loc]) P('人物 ' + id + ' 的地点 ' + a.loc + ' 不存在');
+  for (const a of (Array.isArray(p.at) ? p.at : [])) if (!QX.LOCS[a.loc]) P('人物 ' + id + ' 的地点 ' + a.loc + ' 不存在');
   for (const t of p.teach || []) if (!QX.ARTS[t.art]) P('人物 ' + id + ' 教的 ' + t.art + ' 不存在');
   if (p.comp) { comps.push(id); for (const c of p.comp.clash || []) if (!QX.PEOPLE[c]) P('人物 ' + id + ' 的 clash ' + c + ' 不存在'); if (!p.comp.st || !p.comp.st.moves) P('同伴 ' + id + ' 没有战斗属性'); }
 }
-if (comps.length !== 6) warn.push('可同行的人物有 ' + comps.length + ' 个（MVP 定的是 6）');
+if (comps.length !== 7) warn.push('可同行的人物有 ' + comps.length + ' 个（原有 6 个加故人）');
 for (const T of QX.TIMELINE) { if (T.ev && !QX.EVENTS[T.ev]) P('大势 ' + T.id + ' 的事件 ' + T.ev + ' 不存在'); if (T.loc && !QX.LOCS[T.loc]) P('大势 ' + T.id + ' 的地点不存在'); }
 const evIds = Object.keys(QX.EVENTS);
 for (const id of evIds) {
@@ -73,7 +73,7 @@ for (const id of evIds) {
   if (typeof E.explore === 'string' && E.explore !== '*' && !QX.LOCS[E.explore]) P('事件 ' + id + ' 的探索地点不存在');
   const ch = E.choices || [];
   if (!ch.length) P('事件 ' + id + ' 没有选项');
-  if (ch.length > 4) P('事件 ' + id + ' 有 ' + ch.length + ' 个选项（最多 4 个）');
+  if (ch.length > 4 && !E.many) P('事件 ' + id + ' 有 ' + ch.length + ' 个选项（最多 4 个）');
   ch.forEach((c, i) => {
     const where = '事件 ' + id + ' 的第 ' + (i + 1) + ' 个选项';
     if (!c.t) P(where + '没有文字');
@@ -94,6 +94,7 @@ for (const id of evIds) {
 const referenced = new Set();
 for (const id of evIds) for (const c of QX.EVENTS[id].choices || []) [c.next, c.fail && c.fail.next, c.fight && c.fight.win && c.fight.win.next, c.fight && c.fight.lose && c.fight.lose.next].filter(Boolean).forEach((n) => referenced.add(n));
 QX.TIMELINE.forEach((T) => T.ev && referenced.add(T.ev));
+['pro_1', 'gu_a1', 'gu_a2', 'gu_a3', 'gu_a4', 'gu_a5', 'fin_1', 'fin_4'].forEach((id) => referenced.add(id)); // saga.js 按日子排进来
 referenced.add('esc_rob'); // 引擎在押镖赶路时排进来
 // 银两：装备、货物、地点上的铺子
 for (const id in QX.GEAR) { const Gd = QX.GEAR[id]; if (!QX.SLOTS.includes(Gd.slot)) P('装备 ' + id + ' 的格子 ' + Gd.slot + ' 不对'); if (!Gd.price) P('装备 ' + id + ' 没有价钱'); }
@@ -125,6 +126,13 @@ const readF = new Set([...allSrc.matchAll(/g\.f\('(\w+)'\)/g)].map((m) => m[1]))
 const unread = [...setF].filter((f) => !readF.has(f) && !QX.FLAGS[f]);
 const unset = [...readF].filter((f) => !setF.has(f));
 if (unset.length) P('读了却从来没人设的标记：' + unset.join('、'));
+// 回目：键要对得上真有的选项，每句七个字
+for (const k in QX.saga.HUI) {
+  const [id, i] = k.split(':'), E = QX.EVENTS[id];
+  if (!E || !(E.choices || [])[i]) P('回目 ' + k + ' 对不上任何选项');
+  for (const t of [].concat(QX.saga.HUI[k]).slice(0, 2)) if (typeof t === 'string' && t && [...t].length !== 7) P('回目 ' + k + ' 不是七个字：' + t);
+}
+for (const r of relics) if (!QX.saga.HINTS[r]) P('信物 ' + r + ' 没有写下落（addRelicHints）');
 // 文风
 const textSrc = allSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 if (/——/.test(textSrc)) P('文字里用了“——”');
@@ -197,7 +205,8 @@ const stat = { games: 0, ckp: {}, per: [], dist: {}, ends: {}, relicsGot: {}, re
 function playOne(persona, k) {
   const origin = QX.ORIGINS[k % QX.ORIGINS.length].id;
   const sects = ['', 'quanzhen', 'gaibang', 'emei', 'mingjiao'];
-  QX.newGame({ name: '测试', sex: k % 2 ? '女' : '男', origin, sect: sects[k % sects.length] });
+  const saga = k % 5 !== 4; // 五局里留一局走老办法（跳过开篇，自己挑门派）
+  QX.newGame(saga ? { name: '测试', sex: k % 2 ? '女' : '男', origin, prologue: true } : { name: '测试', sex: k % 2 ? '女' : '男', origin, sect: sects[k % sects.length] });
   cur = { ex: [], road: [], rest: 0, ask: 0, horse: 0, ck: {}, gear: 0, escort: 0 };
   let S = QX.state(), lastDay = -1, still = 0, steps = 0, fightRounds = 0;
   while (steps < 30000) {
@@ -220,6 +229,8 @@ function playOne(persona, k) {
       if (S.ev.id) stat.evSeen[S.ev.id] = (stat.evSeen[S.ev.id] || 0) + 1;
       // 每局每件事只记第一次（可重复的偷东西事件会被机器人反复去试，不算）
       if (cur && !cur.ck[S.ev.id]) { cur.ck[S.ev.id] = 1; for (const c of S.ev.choices) if (c.p != null && !c.dis) (stat.ckp[c.ck] = stat.ckp[c.ck] || []).push(c.p); }
+      if (S.ev.id && S.ev.res === null && S.ev.choices.length > 5) P('事件 ' + S.ev.id + ' 同时看得见 ' + S.ev.choices.length + ' 个选项');
+      if (/undefined|\{\w+\}|NaN/.test(S.ev.text + S.ev.title + (S.ev.res || '') + S.ev.choices.map((c) => c.t).join())) P('事件 ' + (S.ev.id || S.ev.talk) + ' 的文字没填好：' + (S.ev.text + '｜' + (S.ev.res || '')).slice(0, 120));
       const ch = S.ev.choices.map((c, i) => [c, i]).filter((x) => !x[0].dis);
       if (!ch.length || S.ev.res !== null && !S.ev.choices.length) { QX.cont(); continue; }
       if (S.ev.talk) {
@@ -290,6 +301,16 @@ function playOne(persona, k) {
   }
   S = QX.state();
   if (!S.over) { P('一局走了 ' + steps + ' 步还没结束（' + persona + ' 第 ' + k + ' 局）'); return; }
+  if (saga) {
+    const o = S.over, b = o.book;
+    if (!b) P('第 ' + k + ' 局走完了却没有成书');
+    else {
+      stat.books = (stat.books || []).concat([{ epi: b.epi, end: b.title, ch: b.ch.map((c) => c.a + c.b).join('/'), n: b.ch.length, bond: o.tie || o.kind, left: S.gu.left ? 1 : 0, dark: S.gu.dark ? 1 : 0, dead: S.gu.dead ? 1 : 0, acts: Object.values(S.gu.acts).filter((x) => x >= 0).length, gr: S.gu.relics.length }]);
+      const all = JSON.stringify(b);
+      if (/undefined|\{\w+\}|NaN|null/.test(all)) P('书里有没填好的字：' + all.match(/.{20}(undefined|\{\w+\}|NaN|null).{20}/));
+      if (b.ch.some((c) => [...c.a].length !== 7 || [...c.b].length !== 7)) P('回目不是七个字：' + b.ch.map((c) => c.a + '/' + c.b).join(' '));
+    }
+  }
   stat.games++;
   stat.steps += steps; stat.quick = (stat.quick || 0) + (S.quick || 0);
   const end = S.over.kind + (S.over.id ? ':' + S.over.id : '') + (S.over.why ? '(' + S.over.why + ')' : '');
@@ -457,6 +478,11 @@ console.log('群侠 · 试玩 ' + stat.games + ' 局（侠、魔、乱各三分�
 console.log('内容：地区 ' + Object.keys(QX.REGIONS).length + '，地点 ' + Object.keys(QX.LOCS).length + '，人物 ' + Object.keys(QX.PEOPLE).length + '（同伴 ' + comps.length + '），武功 ' + Object.keys(QX.ARTS).length + '，物品 ' + Object.keys(QX.ITEMS).length + '（信物 ' + relics.length + '），对手 ' + Object.keys(QX.ENEMIES).length + '，事件 ' + evIds.length + '，大势 ' + QX.TIMELINE.length);
 console.log('结局：' + Object.entries(stat.ends).sort((a, b) => b[1] - a[1]).map(([k2, v]) => k2 + ' ' + v).join('，'));
 const avg = (a) => (a && a.length ? (a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : '-');
+if (stat.books) {
+  const B = stat.books, uniq = (f) => new Set(B.map(f)).size, top = (f) => Object.entries(B.reduce((o, b) => { o[f(b)] = (o[f(b)] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([a, n]) => a + ' ' + n).join('，');
+  console.log('成书 ' + B.length + ' 部：回目目录 ' + uniq((b) => b.ch) + ' 种，结局 ' + uniq((b) => b.end) + ' 种，名号 ' + uniq((b) => b.epi) + ' 种；平均 ' + (B.reduce((s2, b) => s2 + b.n, 0) / B.length).toFixed(1) + ' 回，与故人见面 ' + (B.reduce((s2, b) => s2 + b.acts, 0) / B.length).toFixed(1) + ' 次');
+  console.log('　结局：' + top((b) => b.end)); console.log('　名号：' + top((b) => b.epi)); console.log('　与故人：' + top((b) => b.bond) + '；离开师门 ' + B.filter((b) => b.left).length + '，走歪 ' + B.filter((b) => b.dark).length + '，死 ' + B.filter((b) => b.dead).length);
+}
 console.log('平均信物数：侠 ' + avg(stat.relicsByEnd.xia) + '，魔 ' + avg(stat.relicsByEnd.mo) + '，死 ' + avg(stat.relicsByEnd.dead) + '；最多一局 ' + stat.relicsMax + ' 件（' + stat.maxRelicGame + '）');
 console.log('结束时：强弱 ' + avg(stat.pow) + '，气血 ' + avg(stat.hp) + '，攻击 ' + avg(stat.atk) + '，最高武功等级 ' + avg(stat.lv) + '，会的武功 ' + avg(stat.nart) + ' 门');
 console.log('平均活了 ' + avg(stat.days.map((d) => d / 360)) + ' 年');

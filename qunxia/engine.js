@@ -9,7 +9,7 @@
   const QX = (window.QX = window.QX || {});
   const CFG = (QX.CFG = Object.assign({
     start: [131, 1], end: [138, 12], age: 12, key: 'qunxia.save.v2', oldKey: 'jianghuyimeng.qunxia.v1',
-    partyMax: 2, maxLv: 10, relicsAll: 14, retireFrom: [137, 1],
+    partyMax: 2, maxLv: 10, relicsAll: 14, retireFrom: [136, 7],
     companions: true, // 同伴功能（v3 重新打开）
   }, QX.CFG || {}));
 
@@ -57,6 +57,11 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const val = (x, g) => (typeof x === 'function' ? x(g) : x);
   const pick = (arr) => arr[Math.floor(R() * arr.length)];
+  /* 钩子：saga.js（故人、回目）挂在这里，引擎自己不认识它们。QX.on(名字, 函数)，后挂的返回值优先。
+   * state 换了一份存档 · begin 从开篇一夜开局 · day 过了几天 · chose 选项有了结果 · relic 得了信物 · block 这件事此刻不该出现 · finish 要了结了（返回真就由它接手）· over 一局结束 */
+  const HOOKS = {};
+  QX.on = (k, f) => { (HOOKS[k] = HOOKS[k] || []).push(f); };
+  const emit = (k, ...a) => { let out; for (const f of HOOKS[k] || []) { const x = f(...a); if (x !== undefined) out = x; } return out; };
 
   /* ---------- 日子：一年 360 天，一月 30 天 ---------- */
   const DPY = 360;
@@ -68,7 +73,7 @@
   /* ---------- 状态 ---------- */
   let S = null;
   QX.state = () => S;
-  QX.setState = (s) => { S = s; };
+  QX.setState = (s) => { S = s; emit('state', S); };
   const STATS = ['资质', '根骨', '内力', '攻击', '防御', '轻功', '品德', '声望', '银两'];
   QX.STATS = STATS;
   const RANGE = { 品德: [0, 100], 声望: [0, 999], 银两: [0, 999999] };
@@ -152,7 +157,7 @@
     if (it.relic) {
       S.items[id] = 1;
       S.holder[id] = 'me';
-      if (!S.relics.includes(id)) { S.relics.push(id); log(QX.tx('得信物', { a: it.name, n: S.relics.length, all: CFG.relicsAll }), 'relic'); }
+      if (!S.relics.includes(id)) { S.relics.push(id); emit('relic', id); log(QX.tx('得信物', { a: it.name, n: S.relics.length, all: CFG.relicsAll }), 'relic'); }
     } else log(QX.tx('得物品', { a: it.name, n: n || 1 }), 'item');
   }
   function take(id, n) {
@@ -161,6 +166,8 @@
     if (!S.items[id]) delete S.items[id];
   }
   QX.has = (id) => (S.items[id] || 0) > 0;
+  // 信物离了手：归了别人
+  function loseRelic(id, who) { take(id, 1); S.relics = S.relics.filter((x) => x !== id); S.holder[id] = who || ''; }
 
   /* ---------- 同伴 ---------- */
   QX.inParty = (pid) => S.party.includes(pid);
@@ -277,6 +284,7 @@
       rob: (frac, cap) => rob(frac, cap), escortLose: (t) => escortLose(t), escorting: () => !!(S.tasks && S.tasks.escort),
       gear: (slot) => (S.gear && S.gear[slot] ? S.gear[slot].id : ''), bankMoney: () => S.bank || 0,
       clue: (k) => clue(k), clues: (k) => (S.clues && S.clues[k]) || 0, known: (l) => QX.locKnown(l),
+      loseRelic: (id, who) => { itemDef(id); loseRelic(id, who); },
       holder: (id) => { const it = itemDef(id); return S.holder[id] !== undefined ? S.holder[id] : (it.holder0 || null); },
       hold: (id, who) => { itemDef(id); if (who !== 'me' && QX.has(id) && QX.ITEMS[id].relic) return; S.holder[id] = who; },
       lv: (id) => { artDef(id); return QX.artLv(id); }, learn, nei: () => QX.bestNei(),
@@ -368,6 +376,9 @@
       (SC.arts || []).forEach((a) => learn(a, 1));
     }
     S.log = [];
+    // 从开篇一夜开局：人先在破庙里，门派和去处由那一夜决定
+    if (o.prologue && emit('begin', o)) { S.hp = QX.maxHp(); S.mp = QX.maxMp(); flush(); QX.save(); return S; }
+    emit('state', S);
     const g = G();
     log(val(org.intro, g), 'intro');
     if (sect && QX.SECTS[sect].intro) log(val(QX.SECTS[sect].intro, g), 'intro');
@@ -393,7 +404,7 @@
   }
   function passDays(n) {
     n = Math.max(0, Math.round(n));
-    if (!n) return;
+    if (!n || S.finale) return; // 已经走到最后一夜，日子不再往前
     S.day += n;
     // 路上、日常慢慢恢复；内伤一个月好一层，但自己只能好到两层
     S.hp = clamp(S.hp + Math.round(QX.maxHp() * 0.03 * n * (S.inj ? 0.4 : 1)), 1, QX.maxHp());
@@ -403,6 +414,7 @@
     expireTasks();
     yearPreview();
     timeline();
+    if (!S.over) emit('day', n);
     if (!S.over && S.day >= END_DAY()) finish('deadline');
   }
   /* 风声：大势写了 rumor: { d: 提前几天, t: 文字 }，到了日子就先放出一条带地点的传闻，玩家可以提前赶去。
@@ -494,7 +506,7 @@
     if (E.from && S.day < dv(E.from[0], E.from[1])) return false;
     if (E.to && S.day >= dv(E.to[0], E.to[1] + 1)) return false;
     if (E.cond && !E.cond(g)) return false;
-    return true;
+    return !emit('block', E);
   }
   function costOk(c) {
     if (!c.cost) return '';
@@ -544,9 +556,9 @@
       if (great) br = { fx: (gg) => { if (c.fx) c.fx(gg); if (c.great.fx) c.great.fx(gg); }, res: c.great.res || c.res, next: c.great.next || c.next };
       else if (!ok) br = c.fail || { res: QX.tx('没成') };
     }
-    applyBranch(br, roll, c);
+    applyBranch(br, roll, c, [S.ev.id, i, !roll || roll.ok ? 'y' : 'n']);
   }
-  function applyBranch(br, roll, c) {
+  function applyBranch(br, roll, c, from) {
     const g = G();
     if (br.fx) br.fx(g);
     if (!S.ev) S.ev = { id: '', title: '', text: '', choices: [] };
@@ -555,6 +567,7 @@
     S.ev.choices = [];
     S.ev.next = br.next || (c && c.next) || null;
     if (S.ev.res) log(S.ev.res, 'ev');
+    if (from) emit('chose', from[0], from[1], from[2]);
     settle();
   }
   function flush() {
@@ -569,7 +582,7 @@
   }
   /* 小事不用点“继续”：路上、探索、差事、修炼小事选完，结果没有判定、没有后续事件，界面直接记进日志往下走 */
   QX.lightResult = () => {
-    if (!S.ev || !S.ev.id || S.ev.talk || S.ev.back || S.ev.roll || S.ev.next || !S.ev.res || S.fight || S.over) return false;
+    if (!S.ev || !S.ev.id || S.ev.hui || S.ev.talk || S.ev.back || S.ev.roll || S.ev.next || !S.ev.res || S.fight || S.over) return false;
     const E = QX.EVENTS[S.ev.id];
     return !!(E && (E.road || E.explore || E.chore || E.train));
   };
@@ -744,7 +757,7 @@
     let r = null;
     switch (k) {
       case 'talk': QX.talk(id); return null;
-      case 'ev': { const E = QX.EVENTS[id]; if (E && E.tick) passDays(E.tick); if (!S.over) startEvent(id); break; } // tick：这件事本身要耗几天，免得白拿的事能无限点
+      case 'ev': { const E = QX.EVENTS[id]; if (E && E.tick) passDays(E.tick); if (!S.over && !S.finale) startEvent(id); break; } // tick：这件事本身要耗几天，免得白拿的事能无限点
       case 'explore': r = explore(); break;
       case 'inn': r = inn(); break;
       case 'ask': r = ask(); break;
@@ -753,6 +766,7 @@
       case 'donate': r = donate(); break;
       case 'chore': r = chore(); break;
       case 'rest': r = rest(); break;
+      case 'until': { const n = Number(id) || 0; if (n < 1 || n > 120) return null; passDays(n); r = QX.tx('等到那天', { n }); log(r); break; } // 等到某件大事开场那天
       case 'wait': passDays(30); r = QX.tx('等了一月'); log(r); break;
       case 'retire': finish('retire'); break;
       default: return null;
@@ -794,7 +808,7 @@
     }
     passDays(3);
     addInsight(1);
-    if (S.over) return null;
+    if (S.over || S.finale) return null;
     if (!local.length && !general.length) { const t = QX.tx('一无所获'); log(t); return t; }
     // 本地这副牌还有没抽过的，就多半从本地抽
     const usedHere = (S.deck && S.deck[S.loc]) || [];
@@ -910,7 +924,7 @@
     return t;
   }
   const CHORE_EVENT = 0.6; // 做门派差事时碰上一件有选项的事的机会
-  QX.rankName = () => (S.sect && QX.SECTS[S.sect].ranks ? QX.SECTS[S.sect].ranks[S.rank].name : '');
+  QX.sectRank = () => (S.sect && QX.SECTS[S.sect].ranks ? QX.SECTS[S.sect].ranks[S.rank].name : '');
 
   /* ---------- 练功 ---------- */
   const need = (lv) => 15 + lv * 12;
@@ -1013,7 +1027,7 @@
       tot.sessions++; tot.gain += r.gain; tot.days += S.day - d0; tot.up = tot.up || r.up; if (r.low) tot.low++;
       if (r.broke) tot.broke = true;
       if (r.hurt) { tot.hurt = r.hurt; break; }
-      if (S.over) break;
+      if (S.over || S.finale) break;
       if (S.queue.length || S.ev) { tot.stop = 'event'; break; }
       if (r.broke) { tot.stop = 'broke'; break; }
       if (QX.stuck(id)) { tot.stop = 'stuck'; break; }
@@ -1258,7 +1272,7 @@
     S.loc = to;
     log(QX.tx(r.horse ? '骑马上路' : '上路', { a: QX.LOCS[from].name, b: QX.LOCS[to].name, n: r.days }), 'move');
     passDays(r.days);
-    if (S.over) { QX.save(); return null; }
+    if (S.over || S.finale) { flush(); QX.save(); return null; }
     // 路上的遭遇：路越长越容易碰上。road: true 哪条路都有；road: ['西域', ...] 只在起点或终点在这些地区时有（写地区 id）
     if (R() < clamp(0.08 + r.days * 0.012, 0, 0.45)) {
       const g = G(), pool = [];
@@ -1342,7 +1356,8 @@
   function startFight(F, after) {
     S.fights++;
     const foes = F.foes.map(mkFoe);
-    const allies = [mkMe()].concat(F.solo ? [] : S.party.map(mkComp));
+    // with：这一架有谁一起上（不必在队伍里）
+    const allies = [mkMe()].concat(F.solo ? [] : [...new Set(S.party.concat(val(F.with, G()) || []))].slice(0, 2).map(mkComp));
     S.fight = { foes, allies, round: 1, lines: [], noFlee: !!F.noFlee, after, auto: false, target: 0, mode: (F.lose && F.lose.mode) || 'injury', maxRound: F.rounds || 40, cmd: 'focus' };
     S.fight.lines.push(QX.tx('开打', { a: foes.map((x) => x.name).join('、') }));
     // 一招了结：对手全是路上的小角色（带 scale、没指定倍数），而你远强于他们，就不进战斗画面
@@ -1588,7 +1603,8 @@
     const E = after && after.ev ? eventDef(after.ev) : null;
     const c = E ? E.choices[after.ci] : null;
     const fight = c ? c.fight : {};
-    if (F.result === 'win') applyBranch(fight.win || {}, null, null);
+    const from = (w) => (after && after.ev ? [after.ev, after.ci, w] : null);
+    if (F.result === 'win') applyBranch(fight.win || {}, null, null, from('y'));
     else if (F.result === 'flee' || F.result === 'draw') applyBranch(fight.flee || { res: QX.tx(F.result === 'flee' ? '逃了' : '不了了之') }, null, null);
     else {
       const mode = F.mode;
@@ -1599,7 +1615,7 @@
       for (const id in S.cargo || {}) { S.cargo[id] = Math.floor(S.cargo[id] / 2); if (!S.cargo[id]) delete S.cargo[id]; }
       S.pend += 7;
       log(QX.tx('败了', { n: lost }), 'bad');
-      applyBranch(fight.lose || { res: QX.tx('败了', { n: lost }) }, null, null);
+      applyBranch(fight.lose || { res: QX.tx('败了', { n: lost }) }, null, null, from('n'));
     }
     if (S.ev && !S.ev.res && !S.ev.choices.length) S.ev.res = QX.tx('战罢');
     QX.save();
@@ -1608,6 +1624,7 @@
   /* ---------- 结局 ---------- */
   QX.canRetire = () => S.relics.length >= CFG.relicsAll || S.day >= dv(CFG.retireFrom[0], CFG.retireFrom[1]);
   function finish(why) {
+    if (!S.finale && emit('finish', why)) return; // 有故人的一局，最后一夜回破庙
     const g = G();
     const kind = S.st.品德 >= 50 ? 'xia' : 'mo';
     const end = QX.ENDINGS.find((e) => e.kind === kind && (!e.cond || e.cond(g))) || { t: kind, text: '' };
@@ -1640,14 +1657,14 @@
       localStorage.setItem(CODEX_KEY, JSON.stringify(c));
     } catch (e) { /* 存储不可用 */ }
   }
-  QX.save = () => { if (!S) return; codexNote(); S.hp = Math.min(S.hp, QX.maxHp()); S.mp = Math.min(S.mp, QX.maxMp()); if (QX.noSave) return; const o = readAll(); o.auto = S; o.autoAt = Date.now(); writeAll(o); };
+  QX.save = () => { if (!S) return; if (S.over && !S.booked) { S.booked = 1; emit('over', S.over); } codexNote(); S.hp = Math.min(S.hp, QX.maxHp()); S.mp = Math.min(S.mp, QX.maxMp()); if (QX.noSave) return; const o = readAll(); o.auto = S; o.autoAt = Date.now(); writeAll(o); };
   QX.saveManual = () => { if (!S) return; const o = readAll(); o.manual = JSON.parse(JSON.stringify(S)); o.manualAt = Date.now(); writeAll(o); };
   QX.slots = () => { const o = readAll(); return { auto: o.auto ? summary(o.auto, o.autoAt) : null, manual: o.manual ? summary(o.manual, o.manualAt) : null }; };
   // 存档版本：v2.4 加了装备、钱庄、货物，旧存档（v1）作废，开始页会提示
   function summary(s, at) { return { name: s.name, day: s.day, loc: s.loc, relics: (s.relics || []).length, over: !!s.over, at, old: s.v !== SAVE_V }; }
-  QX.load = (slot) => { const o = readAll(); const s = o[slot || 'auto']; if (!s || s.v !== SAVE_V) return false; S = JSON.parse(JSON.stringify(s)); if (!CFG.companions) S.party = []; if (slot === 'manual') QX.save(); return true; };
+  QX.load = (slot) => { const o = readAll(); const s = o[slot || 'auto']; if (!s || s.v !== SAVE_V) return false; S = JSON.parse(JSON.stringify(s)); if (!CFG.companions) S.party = []; emit('state', S); if (slot === 'manual') QX.save(); return true; };
   QX.clearAuto = () => { const o = readAll(); delete o.auto; writeAll(o); S = null; };
 
   /* ---------- 给检查工具用 ---------- */
-  QX._internal = { passDays, startEvent, flush, arrive, dv, practise, joinBlock };
+  QX._internal = { passDays, startEvent, flush, arrive, dv, practise, joinBlock, log, news, setSect, learn, give, like, codexNote, val, clamp };
 })();

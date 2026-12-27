@@ -7,7 +7,7 @@ const dir = path.join(__dirname, '..');
 const N = Number(process.argv[2]) || 120;
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1])
-  .filter((s) => !/^(https?:|\/)/.test(s) && !/(ui|pixel|sharecard|qrcode|nav)\.js$|scenes\.js$/.test(s));
+  .filter((s) => !/^(https?:|\/)/.test(s) && !/(ui|pixel|hero|sharecard|qrcode|nav)\.js$|scenes\.js$/.test(s));
 
 function boot(opts) {
   opts = opts || {};

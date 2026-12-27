@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const dir = path.join(__dirname, '..'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/(ui|pixel|sharecard|qrcode)\.js$/.test(s) && !/^(https?:|\/)/.test(s));
+const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/(ui|pixel|hero|sharecard|qrcode)\.js$/.test(s) && !/^(https?:|\/)/.test(s));
 const store = { 'vibe.lang': 'zh' };
 const ctx = { console, Math, JSON, Date, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } } };
 ctx.window = ctx; vm.createContext(ctx);
