@@ -3,9 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>浮生录 · Vibe Game</title>
+<title>浮生录｜文字人生模拟器合集，免费在线玩 · Vibe Game</title>
+<meta name="description" content="免费在线玩的文字人生模拟器合集：随机投胎到现代中国，重生进射雕三部曲，或者从无名小卒闯荡江湖。每个选择都有后果，走完一生会生成生平卡片，不用下载。">
 <link rel="canonical" href="https://www.vibe-game.com/life-sim/">
-<meta name="description" content="浮生录：人生模拟器合集。选一个背景，投一次胎，从出生活到离世。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibe Game">
+<meta property="og:title" content="浮生录｜文字人生模拟器合集，免费在线玩">
+<meta property="og:description" content="免费在线玩的文字人生模拟器合集：随机投胎到现代中国，重生进射雕三部曲，或者从无名小卒闯荡江湖。每个选择都有后果，走完一生会生成生平卡片，不用下载。">
+<meta property="og:url" content="https://www.vibe-game.com/life-sim/">
+<meta property="og:image" content="https://www.vibe-game.com/media/og/floating-lives.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"浮生录","url":"https://www.vibe-game.com/life-sim/","description":"免费在线玩的文字人生模拟器合集：随机投胎到现代中国，重生进射雕三部曲，或者从无名小卒闯荡江湖。每个选择都有后果，走完一生会生成生平卡片，不用下载。","image":"https://www.vibe-game.com/media/og/floating-lives.png","genre":"人生模拟","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta name="theme-color" content="#0e1315">
 <link rel="stylesheet" href="share/style.css">
 <style>
@@ -81,7 +89,7 @@
   var tx = function (k) { var v = TX[k]; return v[L] || v.zh; };
   var pick = function (o) { return o[L] || o.zh; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  document.title = tx('title') + ' · Vibe Game';
+  if (L !== 'zh') document.title = tx('title') + ' · Vibe Game'; // 中文保留页面自带的标题
   // 读各游戏的存档，显示活过几世、有没有正在过的一生（读不到就不显示）
   function saveLine(id) {
     try {

@@ -34,6 +34,8 @@ for (const ref of refs) {
 }
 html = html.replace(/<!--[^>]*全站顶栏[^>]*-->\s*/, '').replace(/<script src="\/nav\.js"[^>]*><\/script>\s*/, '')
   .replace(/<html lang="[^"]*">/, '<html lang="en">')
+  // 网站版的分享标签和结构化数据是中文、指向官网，itch 版不带
+  .replace(/<meta (?:property="og:|name="(?:twitter:|vg:langs))[^>]*>\s*/g, '').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
   .replace(/<title>[^<]*<\/title>/, '<title>1 in 1.4 Billion · Live a random life in China</title>')
   .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="Be born at random somewhere in China in 2026, weighted by real population data, and live a whole life: school, work, money, high-speed rail, family, old age.">');
 for (const [src, dst] of files) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
