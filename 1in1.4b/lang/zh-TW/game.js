@@ -14,11 +14,11 @@ JY.GAME = {
   // langFiles：已经翻好的数据文件，没列出的照旧载入中文原文（翻译一个文件，加一个）
   langs: ['en', 'zh-TW'],
   langFiles: {
-    en: ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'lifetable.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'variety.js'],
+    en: ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'lifetable.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'variety.js', 'bonds.js', 'fork.js'],
     // 繁体：share/tools/tw.py 从简体自动生成，全部文件都有
-    'zh-TW': ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'lifetable.js', 'variety.js'],
+    'zh-TW': ['echo.js', 'turning.js', 'pets.js', 'daily.js', 'note.js', 'family.js', 'careers-land.js', 'careers-service.js', 'careers-small.js', 'careers-jobs.js', 'travel.js', 'health.js', 'world.js', 'economy.js', 'childhood.js', 'youth.js', 'midlife.js', 'oldage.js', 'events.js', 'finance.js', 'tech.js', 'fate.js', 'spine.js', 'legacy.js', 'rarity.js', 'lifetable.js', 'variety.js', 'bonds.js', 'fork.js'],
   },
-  intro: '今年，中國大約有九百萬個孩子出生。你是其中一個。省份、城鄉、家境都是隨機的，按真實的人口比例來。剩下的一生，由你來過。',
+  intro: '今年，中國大約有九百萬個孩子出生。你是其中一個。省份、城鄉、家境都是隨機的，按真實的人口比例來。剩下的一生，由你來過。你沒選的那條路，也會有另一個你在走。',
   freshLine: '一生只有一次，點一下，看你會投到哪裡。',
   year: '公元',
   world: '世界',
@@ -140,11 +140,11 @@ JY.GAME = {
   // 地区：名帖条颜色（color、ink）和分享图页眉的深色（card）
   sharePlaceholder: '例如：要是能重來，我還選這座城。',
   books: {
-    '华北': { short: '華北', code: 'HB', color: '#c9a24a', ink: '#1b1408', card: '#8f6d22' },
-    '东北': { short: '東北', code: 'DB', color: '#5b8fc9', ink: '#08121e', card: '#2f5f94' },
-    '华东': { short: '華東', code: 'HD', color: '#4aa39a', ink: '#061614', card: '#2a7a72' },
-    '华中': { short: '華中', code: 'HZ', color: '#c8566a', ink: '#1e070b', card: '#9a3348' },
-    '华南': { short: '華南', code: 'HN', color: '#d98a3a', ink: '#1e1004', card: '#a85e1a' },
+    '华北': { short: '华北', code: 'HB', color: '#c9a24a', ink: '#1b1408', card: '#8f6d22' },
+    '东北': { short: '东北', code: 'DB', color: '#5b8fc9', ink: '#08121e', card: '#2f5f94' },
+    '华东': { short: '华东', code: 'HD', color: '#4aa39a', ink: '#061614', card: '#2a7a72' },
+    '华中': { short: '华中', code: 'HZ', color: '#c8566a', ink: '#1e070b', card: '#9a3348' },
+    '华南': { short: '华南', code: 'HN', color: '#d98a3a', ink: '#1e1004', card: '#a85e1a' },
     '西南': { short: '西南', code: 'XN', color: '#6aa84f', ink: '#0b1806', card: '#3f7a2a' },
     '西北': { short: '西北', code: 'XB', color: '#b07a4f', ink: '#1a0f06', card: '#7d5230' },
   },

@@ -2,10 +2,19 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="vg:langs" content="zh,zh-TW,en">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>十四亿分之一 · Vibe Game</title>
+<title>十四亿分之一｜随机投胎人生模拟器，免费在线玩 · Vibe Game</title>
+<meta name="description" content="按真实人口比例随机投胎到中国某个家庭，从 2026 年出生，经历高考、打工、买房、成家和养老。没选的那条路会有另一个你走完，还能回到岔口重活。免费的文字人生模拟器，打开就能玩。">
 <link rel="canonical" href="https://www.vibe-game.com/life-sim/1in1.4b/">
-<meta name="description" content="按真实人口比例随机投胎到中国的某个省市、某个家庭，从 2026 年出生，过完一生。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibe Game">
+<meta property="og:title" content="十四亿分之一｜随机投胎人生模拟器，免费在线玩">
+<meta property="og:description" content="按真实人口比例随机投胎到中国某个家庭，从 2026 年出生，经历高考、打工、买房、成家和养老。没选的那条路会有另一个你走完，还能回到岔口重活。免费的文字人生模拟器，打开就能玩。">
+<meta property="og:url" content="https://www.vibe-game.com/life-sim/1in1.4b/">
+<meta property="og:image" content="https://www.vibe-game.com/media/og/floating-lives.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"十四亿分之一","url":"https://www.vibe-game.com/life-sim/1in1.4b/","description":"按真实人口比例随机投胎到中国某个家庭，从 2026 年出生，经历高考、打工、买房、成家和养老。没选的那条路会有另一个你走完，还能回到岔口重活。免费的文字人生模拟器，打开就能玩。","image":"https://www.vibe-game.com/media/og/floating-lives.png","genre":"人生模拟","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta name="theme-color" content="#0e1315">
 <link rel="stylesheet" href="../share/style.css">
 <link rel="stylesheet" href="style.css">
@@ -22,6 +31,8 @@
 <script src="game.js"></script>
 <!-- 共用：规则引擎 -->
 <script src="../share/engine.js"></script>
+<script src="../share/branch.js"></script>
+<script src="../share/branchview.js"></script>
 <!-- 本游戏：世界设定、投胎生成器、人生各阶段 -->
 <script src="data/world.js"></script>
 <script src="data/economy.js"></script>
@@ -49,7 +60,9 @@
 <script src="data/note.js"></script>
 <script src="data/turning.js"></script>
 <script src="data/echo.js"></script>
+<script src="data/bonds.js"></script>
 <script src="data/variety.js"></script>
+<script src="data/fork.js"></script>
 <!-- 共用：画面、分享、界面 -->
 <!-- 换语言时载入翻译过的数据（lang/<语言>/），见 share/i18n.js -->
 <script>JY.loadLangData();</script>

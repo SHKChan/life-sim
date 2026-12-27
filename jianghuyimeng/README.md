@@ -19,6 +19,7 @@
 
 ```powershell
 node share/tools/simulate.js jianghuyimeng 40
+node jianghuyimeng/tools/check-fork.js 20
 node share/tools/consequence.js jianghuyimeng guojing --list
 node tools/build.js
 ```

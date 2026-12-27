@@ -342,6 +342,15 @@ JY.addEvents([
 
 用 `add(人物id, 节点数组)` 挂到 `arc.nodes`，沿用已有格式；射雕、神雕用纪年 `y`，倚天用年龄 `age`。45岁以后非自动节点间隔不超过十年。杨康、穆念慈、李莫愁的原著早逝需先检查相应改命标记；谢逊150年去世，张无忌的相关节点应在35岁以前。
 
+## 另一个江湖（`data/fork.js`）
+
+规则在 `share/branch.js`，画面在 `share/branchview.js`。选项的 `fx` 里有 `g.set` 或 `g.kill` 的节点自动算岔口，不用登记；奇遇和人生关口不算。
+
+- 命终时 `world()` 记下两边的死者和改命标记，`life.apart={people,only,mine}` 是对比结果。同一年去世、还没结算到的人用 `JY.branch.outlives` 判断。
+- 名号 `life.tale.t` 从选项文字里挑（`fit` 过滤代词、标点和过短的），所以选项写成完整动作最好用，例如“夜闯临安皇宫”。
+- 只能回到刚走完的这一世，投下一世后就不能再回。重活会用当时的江湖替换现在的江湖，往生录两支都保留。
+- 检查：`node jianghuyimeng/tools/check-fork.js 20`；画面 `python3 share/tools/shot-fork.py jianghuyimeng`。
+
 ## 验收与资料
 
 在仓库根目录运行 `node share/tools/simulate.js jianghuyimeng 40` 和 `node tools/build.js`。共享代码变更还需回归另外两款游戏，群侠用专用playtest。

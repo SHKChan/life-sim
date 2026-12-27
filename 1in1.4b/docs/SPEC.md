@@ -18,6 +18,8 @@
 | `data/fate.js` | 天赋、心愿、结局与同命挑战 | |
 | `data/echo.js` | 单项前世残响、下一世入口与一次消耗 | |
 | `data/turning.js` | 一次改命、经历门槛、三年回响与结算评语 | `t_rewrite_` |
+| `data/bonds.js` | 一辈子的人：六条人情线 | `*_b_` |
+| `data/fork.js` | 岔路：没走的那条路、重活、独有结局、来送你的人（最后载入） | |
 | `data/legacy.js` | 成就、图鉴与结算；`data/rarity.js` 为生成统计 | |
 | `data/travel.js` `health.js` | 旅行迁城、疲劳预警、体检和工伤 | |
 | `data/careers-*.js` | 行业入口与30/40/50岁经历 | |
@@ -391,6 +393,35 @@ JY.addLifeNodes([
 只带入紧接着的下一世，使用或命终后失效；不叠加跨世属性，不锁省份或家境。普通选择不会误消耗其他种类的残响，预览成功率不消耗；可见选项最多四个。尚未用上的残响不顺延。
 
 同命挑战统一不带入，也不会留到挑战后的普通人生。选择存入图鉴的 `pendingEcho`、`echoSource`、`echoOffers`；仅在成功持久化领取清除后才发放。当前人生可选记忆为 `echoCarry`、`echoUsed`，终局可选字段为 `life.echoOffers`、`life.echo`；不改变旧存档前缀。
+
+## 岔路（v2.2，`data/fork.js`、`data/bonds.js`）
+
+规则在 `share/branch.js`，画面在 `share/branchview.js`，两处都不写游戏文案；本游戏在 `JY.GAME.branch` 里配置。
+
+- **岔口**：`fork.js` 的 `TURN`（3）、`DEEP` 和改命节点（2）、`ALSO`（1）决定权重。1 只记进人生树；2 以上可以当“没走的那条路”的起点，数大的替换数小的，否则认定一条跟到底。新增重大节点时在这里登记。
+- **推演**：选定的那一刻存快照（只记列表长度，用时截取），静默跑到命终，不写存档，结束后存档、人物表、当前这一世逐字还原。推演里不能有 `localStorage` 写入等外部副作用；钩子里用 `JY.branch.simming()` 判断。
+- **存储**：`1in1.4b.forks.v1`，只存当前这个人的岔口、几支人生和推演结果，投下一世就清空；丢失不影响主存档。
+- **重活**：`JY.branch.rewind(id)`，不再占用今日同命、朋友挑战的成绩。`JY.branch.before(节点)` 返回上一次选的下标。
+- **结算新字段**（都可选，旧记录没有就按原样显示）：`life.tale={t,d}` 独有标题和小传，`life.bye=[{id,t}]` 来送你的人，`life.mirror={age,c,o,to,cause,end,state}`，`life.run={n,key}`。`life.end` 仍是 33 种之一，用于图鉴和同命链接。
+- **标题**：`DEED` 按节点和选项下标写半句话，接“的＋城市＋身份”。改动选项顺序时必须同步。
+- **分岔画面**：`JY.branch.took()` 取走刚过的岔口，`branchView.worth` 决定放不放（权重 3 或另一个你从这里开始的必放，权重 2 的隔八年以上），一世约 4–5 次；自动模式不放。画面挂在 `body` 下，播放时时间暂停。
+- **手机**：`branchView.mirrorBar` 是场景图下的细栏，完整卡片只在电脑上显示。`ui.js` 给 `<html>` 加 `life-ui`，手机规则都写在它下面，免得影响共用样式表的群侠。
+- 换语言会把 `data/` 整套重载，`GAME`、`JY.engine` 上的钩子一律用 `wrap`，避免包两层。
+
+人情线状态键（`bonds.js`）：
+
+| 键 | 值 | 说明 |
+|---|---|---|
+| `bonds` `met` | id 列表 | 这一世遇到哪两条；已经出场的人 |
+| `b1_sib` `b2_sib` | `gave` `took` `both`；`study` `money` `back` `give` `sorry` `no` `build` `hand` `leave` | 只供得起一个；中年的账 |
+| `b1_pal` `b2_pal` | `lent` `went` `no`；`dinner` `stay` `shut` `partner` `share` `friend` `sit` `sent` `away` | 半夜的电话；有人敲门 |
+| `b1_love` `b2_love` `loveWed` `loveLost` | `go` `wait` `bye`；`honest` `hid` `busy`；布尔 | 单程票；三天；是否真的结了婚 |
+| `b1_debt` `b2_debt` | `told` `silent` `letter`；`join` `thank` `pass` `confess` `hire` `bin` `me` `smile` | 填错的一行；一杯豆浆 |
+| `b1_school` `b2_school` | `went` `paid` `none`；`lib` `inn` `teach` | 九个孩子；旧校舍 |
+| `b1_child` `b2_child` | `took` `help` `home`；`walk` `front` `dinner` `point` | 台阶上的孩子；牵着谁的手 |
+| `glimpse` | 年纪 | 上一次“恍惚” |
+
+检查：`node 1in1.4b/tools/check-fork.js 300`（`SIM_LANG=en` 可测英文），画面 `python3 share/tools/shot-fork.py 1in1.4b zh dark`。
 
 ## 检查与产物
 

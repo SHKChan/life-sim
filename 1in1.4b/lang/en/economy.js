@@ -437,7 +437,7 @@
     if (r.name === '陪伴家人') {
       const ids = CN.household(g);
       if (ids.length) return 'You\'ve stayed home a lot over these years and know when those you live with eat, and when they want a little quiet.';
-      return CN.alone(g) ? 'You\'ve often given your time to household arrangements over these years, and when eating alone you\'re happy to give yourself a little longer.' : 'You\'ve long kept time for news from your family, and whenever the phone rings, you answer it first.';
+      return CN.alone(g) ? 'You\'ve often given your time to household arrangements over these years, and when finally sitting down to eat you\'re happy to give yourself a little longer.' : 'You\'ve long kept time for news from your family, and whenever the phone rings, you answer it first.';
     }
     return '';
   };

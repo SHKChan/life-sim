@@ -489,3 +489,144 @@ details.what p { margin-top: 6px; }
 .focus-pre { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--brand); background: color-mix(in srgb, var(--brand) 9%, transparent); font-size: 13.5px; color: var(--soft); }
 .fmenu .fpre { margin: 0 0 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
 @media (max-width: 420px) { .frow { gap: 5px; } .fs { gap: 3px; } .fs small { font-size: 11px; } .fs b { font-size: 14px; } .fpick { padding-left: 8px; padding-right: 8px; } }
+
+/* 岔路：另一个你、恍惚、来送你的人、人生树（share/branchview.js 和各游戏的 data/fork.js；没配置的游戏用不到） */
+.mirror-card { border-style: dashed; border-color: var(--mod); }
+.mirror-card h3 { color: var(--mod); }
+.mirror { display: flex; gap: 14px; align-items: flex-start; }
+.mirror canvas { width: 60px; height: 72px; flex-shrink: 0; opacity: .72; transform: scaleX(-1); filter: saturate(.45); }
+.mirror.gone canvas { opacity: .35; filter: grayscale(1); }
+.mirror p { margin: 0; overflow-wrap: anywhere; }
+.mirror-w { color: var(--muted); font-size: 14px; }
+.mirror-s { margin-top: 6px !important; color: var(--fg); }
+.log li.k-mirror .t { color: var(--mod); font-style: italic; }
+.tag.was { color: var(--muted); border: 1px dashed var(--line); }
+
+.end-kind { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; }
+.end-kind em { margin-left: 8px; color: var(--brand); font-style: normal; }
+.bye { list-style: none; margin: 0; padding: 0; }
+.bye li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); animation: bye-in .7s both; }
+.bye li:first-child { border-top: 0; padding-top: 2px; }
+.bye li:nth-child(2) { animation-delay: .25s; } .bye li:nth-child(3) { animation-delay: .5s; } .bye li:nth-child(4) { animation-delay: .75s; } .bye li:nth-child(5) { animation-delay: 1s; }
+.bye canvas, .bye-dot { width: 40px; height: 48px; flex-shrink: 0; }
+.bye-dot { background: radial-gradient(circle, var(--muted) 0 3px, transparent 4px); }
+.bye p { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+@keyframes bye-in { from { opacity: 0; transform: translateY(6px); } }
+
+.two-lives { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-lives > div { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.two-lives canvas { width: 80px; height: 96px; }
+.two-lives b { font-size: 17px; overflow-wrap: anywhere; }
+.two-lives span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.two-lives .ghost-side canvas { opacity: .55; transform: scaleX(-1); filter: saturate(.4); }
+.two-lives .ghost-side b { color: var(--mod); }
+.fork-card .note { text-align: center; margin: 14px 0; }
+.tree-wrap { overflow-x: auto; margin: 6px 0 4px; }
+.life-tree { display: block; width: 100%; min-width: 520px; height: auto; font-family: inherit; }
+.life-tree .ax { stroke: var(--line); stroke-width: 1; }
+.life-tree .ax-t { fill: var(--muted); font-size: 11px; }
+.life-tree path { fill: none; stroke-linecap: round; }
+.life-tree .run { stroke: var(--muted); stroke-width: 2.5; }
+.life-tree .run.me { stroke: var(--canon); stroke-width: 4; }
+.life-tree .knot { fill: var(--panel); stroke: var(--muted); }
+.life-tree .knot.me { stroke: var(--canon); }
+.life-tree .tip { fill: var(--muted); } .life-tree .tip.me { fill: var(--canon); }
+.life-tree .tip-t { fill: var(--soft); font-size: 13px; } .life-tree .tip-t.me { fill: var(--fg); font-weight: 700; }
+.life-tree .ghost { stroke: var(--mod); stroke-width: 2.5; stroke-dasharray: 2 7; }
+.life-tree .ghost-tip { fill: none; stroke: var(--mod); stroke-width: 2; }
+.life-tree .ghost-t { fill: var(--mod); font-size: 13px; }
+.fork-lead { margin: 14px 0 8px; color: var(--soft); }
+.fork { display: flex; width: 100%; gap: 14px; align-items: center; padding: 12px 4px; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.fork:hover, .fork:focus-visible { background: var(--panel-2); }
+.fork:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.fork-a { flex: 0 0 52px; color: var(--canon); font-variant-numeric: tabular-nums; }
+.fork-b { flex: 1; min-width: 0; }
+.fork-b small { display: block; margin-top: 2px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.fork-go { flex-shrink: 0; color: var(--mod); font-size: 14px; }
+@media (max-width: 480px) { .fork-go { display: none; } .two-lives { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .bye li { animation: none; } }
+.fork-more > summary { cursor: pointer; padding: 12px 4px; border-top: 1px solid var(--line); color: var(--muted); }
+.tale-card h2 { margin: 6px 0 10px; font-size: 28px; line-height: 1.4; text-wrap: balance; }
+.tale-card p { margin: 0; } .tale-k { color: var(--muted); font-size: 14px; }
+.apart { width: 100%; margin: 4px 0 12px; border-collapse: collapse; }
+.apart th, .apart td { padding: 9px 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; }
+.apart thead th { border-top: 0; color: var(--canon); font-size: 14px; } .apart thead th:last-child, .apart td:last-child { color: var(--mod); }
+.apart tbody th { color: var(--fg); font-weight: 700; white-space: nowrap; }
+.apart-only { margin: 0 0 8px; color: var(--soft); } .apart-only.there { color: var(--mod); }
+
+/* ---------- 十四亿分之一、江湖一梦的界面（.life-ui 由 ui.js 加上，群侠不受影响） ---------- */
+.life-ui .choice span.t small.hint-l { font-size: 14px; line-height: 1.55; color: var(--soft); }
+.life-ui .choice span.m { font-size: 13px; }
+.life-ui .decide-b p.stake { font-size: 14.5px; }
+.ctl-rest { display: contents; }
+.more-b, .ctl .speed-one, .mirror-bar { display: none; }
+.wake-go { margin-top: 18px; }
+.fold > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h3 { font-family: var(--f-head); font-weight: 600; font-size: 19px; }
+.fold > summary small { color: var(--muted); font-size: 13px; }
+.fold > summary small::after { content: " ▾"; } .fold[open] > summary small::after { content: " ▴"; }
+
+/* 分岔：两个你各走一边 */
+.split { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 97%, transparent); cursor: pointer; animation: sp-bg .18s ease-out; }
+.sp-in { position: relative; width: min(560px, 100%); text-align: center; }
+.sp-age { color: var(--soft); font-family: var(--f-head); font-size: 18px; margin-bottom: 20px; }
+.sp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.sp-side { min-width: 0; animation: sp-l .75s .12s cubic-bezier(.2, .8, .2, 1) both; }
+.sp-other { animation-name: sp-r; }
+.sp-side canvas { width: 90px; height: 108px; margin: 0 auto; border-radius: 3px; }
+.sp-side p { margin: 10px 0 6px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; min-height: 3em; color: var(--canon); }
+.sp-other canvas { transform: scaleX(-1); filter: saturate(.4); opacity: .65; }
+.sp-other p { color: var(--mod); }
+.sp-in svg { display: block; width: 100%; height: auto; max-height: 190px; }
+.sp-p { fill: none; stroke-width: 4; stroke-linecap: round; stroke: var(--canon); stroke-dasharray: 1; stroke-dashoffset: 1; animation: sp-draw .7s .1s ease-out forwards; }
+.sp-p.other { stroke: var(--mod); opacity: .75; }
+.sp-in circle { fill: var(--fg); }
+.sp-line { margin-top: 12px; font-family: var(--f-head); font-size: 20px; animation: sp-bg .4s .55s both; }
+@keyframes sp-bg { from { opacity: 0; } }
+@keyframes sp-l { from { opacity: 0; transform: translate(52%, 60px); } }
+@keyframes sp-r { from { opacity: 0; transform: translate(-52%, 60px); } }
+@keyframes sp-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .split, .sp-side, .sp-line { animation: none; } .sp-p { animation: none; stroke-dashoffset: 0; } }
+
+@media (max-width: 820px) {
+  /* 顶栏：暂停、速度、下一抉择常驻，其余收进“更多” */
+  .life-ui .top-in.wide .ctl { overflow: visible; position: relative; gap: 8px; padding-bottom: 0; }
+  .life-ui .ctl .speeds { display: none; }
+  .life-ui .ctl .b { min-height: 44px; }
+  .life-ui .ctl .speed-one, .life-ui .ctl .more-b { display: block; }
+  .life-ui .ctl .speed-one { min-width: 52px; font-variant-numeric: tabular-nums; }
+  .life-ui .top-in.wide .ctl > #c-next { flex: 1 1 auto; }
+  .life-ui .top-in.wide .ctl > .ctl-rest { display: none; }
+  .life-ui .top-in.wide .ctl > .ctl-rest.open { display: grid; position: absolute; right: 0; top: calc(100% + 6px); z-index: 9; min-width: 180px; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 36px rgba(0, 0, 0, .4); }
+  .ctl-rest.open .b { text-align: left; }
+  .life-ui .fpick, .life-ui .fjump, .life-ui .decide-peek { min-height: 40px; }
+  .life-ui .shell .chip, .life-ui .shell .card button.b, .life-ui .end button.b, .life-ui .drawer button.b { min-height: 40px; } /* 写明 button：人生图的格子也用 .b */
+  .life-ui .fopt, .life-ui .choice { min-height: 48px; }
+  .life-ui .card.scene { padding: 0; }
+  .life-ui .frow { flex-wrap: wrap; row-gap: 6px; } /* 西文词长，放不下就换行，别撑出屏幕 */
+  .life-ui .home summary { padding-block: 8px; }
+  .life-ui .home-hero .b, .life-ui .log-more { min-height: 44px; }
+
+  /* 另一个你：场景图下面一条；左栏那张完整的卡不再重复出现 */
+  .shell .mirror-card { display: none; }
+  .mirror-bar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; min-height: 56px; order: 0; text-align: left; border: 1px dashed var(--mod); }
+  .mirror-bar canvas { width: 35px; height: 42px; flex-shrink: 0; transform: scaleX(-1); filter: saturate(.45); opacity: .8; }
+  .mirror-bar.gone canvas { filter: grayscale(1); opacity: .4; }
+  .mb-t { flex: 1; min-width: 0; line-height: 1.5; }
+  .mb-t b { display: block; font-size: 13px; font-weight: 500; color: var(--mod); }
+  .mb-t span { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mirror-bar.open .mb-t span { white-space: normal; }
+  .mb-t small { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+  .mirror-bar i { color: var(--muted); font-style: normal; }
+
+  .era { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 2px; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; }
+  .era b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .era span { flex: 1; color: var(--muted); font-size: 14px; }
+  .era i { color: var(--muted); font-style: normal; }
+
+  /* 醒来页：开始按钮一直在拇指够得着的地方 */
+  .life-ui .wake { padding: 20px 16px calc(100px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+  .life-ui .wake-go { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+  .life-ui .wake-go .b { width: 100%; min-height: 50px; font-size: 17px; }
+}

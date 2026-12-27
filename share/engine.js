@@ -258,8 +258,16 @@
     W = newWorld();
     L = null;
   };
-  E.save = () => { try { localStorage.setItem(KEY(), JSON.stringify({ W, L })); } catch (e) { /* 忽略 */ } };
-  E.reset = () => { W = newWorld(); L = null; E.save(); };
+  // 静默推演（share/branch.js）：推演另一条路时不写存档，结束后把 W、L 换回来
+  let mute = 0;
+  E.silent = (fn) => { mute++; try { return fn(); } finally { mute--; } };
+  E.swap = (w, l) => { W = w; L = l; };
+  E.save = () => { if (mute) return; try { localStorage.setItem(KEY(), JSON.stringify({ W, L })); } catch (e) { /* 忽略 */ } };
+  E.reset = () => {
+    // 随机生成的人只属于这一世：清档时一起离场，否则会混进下一世
+    ((W && W.gen) || []).forEach((d) => { const c = JY.byId[d.id]; if (c) { const i = JY.CHARS.indexOf(c); if (i >= 0) JY.CHARS.splice(i, 1); delete JY.byId[d.id]; } });
+    W = newWorld(); L = null; E.save();
+  };
 
   /* ---------- 随机人生模式 ----------
    * 生成器 JY.GENERATE() 返回 { me, others: [...] }，都是只含数据的人物（可以存进存档）：
@@ -277,7 +285,7 @@
   E.startRandom = () => {
     if (!W) E.load();
     // 清掉上一世生成的人
-    (W.gen || []).forEach((d) => { const c = JY.byId[d.id]; if (c) { JY.CHARS.splice(JY.CHARS.indexOf(c), 1); delete JY.byId[d.id]; } });
+    (W.gen || []).forEach((d) => { const c = JY.byId[d.id]; if (c) { const i = JY.CHARS.indexOf(c); if (i >= 0) JY.CHARS.splice(i, 1); delete JY.byId[d.id]; } });
     const g = JY.GENERATE();
     const all = [g.me].concat(g.others || []);
     W.gen = all;

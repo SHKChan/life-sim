@@ -68,7 +68,8 @@
   const bookOf = (b) => Object.assign({ short: b || '', code: 'BOOK', color: '#888', ink: '#111' }, T.books[b] || {});
   const PRE = T.id + '.';
   if (T.brand) document.documentElement.style.setProperty('--brand', T.brand);
-  document.title = T.title + ' · Vibe Game';
+  // 中文下保留页面自带的标题（带玩法，给搜索用）；别的语言换成翻译好的游戏名
+  if (JY.LANG !== 'zh' || document.title.indexOf(T.title) !== 0) document.title = T.title + ' · Vibe Game';
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 忽略 */ } },
@@ -214,6 +215,8 @@
    * 抉择框弹出时时钟停住，选完接着走。 */
   // 空白年：这一年已经推演完，没有要玩家选的事、人也没死，生平里只有闲笔（日志种类 'flavor'）。
   // 别的种类（剧情、奇遇、回响、关口、世界事件、身边人去世、练功的境界和内伤等没写种类的行）一律算“有事”，宁可不缩短。
+  // 手机单栏（和 style.css 的 820px 断点一致）
+  const PHONE = window.matchMedia('(max-width: 820px)');
   function quietYear(L) {
     if (!QUIET_MS || !L || L.death || ui.pending) return false;
     const lines = L.log.slice(ui.yBase || 0);
@@ -239,7 +242,7 @@
   }
   function bar() { const i = document.getElementById('yr-prog'); if (i) i.style.width = (ui.frac * 100).toFixed(1) + '%'; }
   function tick() {
-    if (ui.screen !== 'life' || ui.paused) return;
+    if (ui.screen !== 'life' || ui.paused || ui.split) return;
     const { L } = E.get();
     if (!L) return;
     if (ui.pending && ui.shown >= L.log.length) {
@@ -277,12 +280,34 @@
   }
   function choose(i) {
     const node = ui.pending;
+    if (JY.branch) JY.branch.took();
     const r = E.choose(i);
     const L = E.get().L;
+    const fork = JY.branch && !ui.auto ? JY.branch.took() : null;
     ui.result = { r, node, year: L.year };
     ui.pending = null;
     ui.shown = L.log.length;
     advance(E.flush());
+    if (fork && T.branch && JY.branchView.worth(fork, ui.splitAge)) { ui.splitAge = fork.age; playSplit(fork, L.cid); }
+  }
+  /* 分岔：选完人生的岔口，两个你各走一边。放在 app 外面，不受重绘影响；点一下或按任意键跳过 */
+  function playSplit(fork, cid) {
+    const h = JY.branchView.split(fork, cid, esc);
+    endSplit();
+    const el = document.createElement('div');
+    el.className = 'split';
+    el.setAttribute('role', 'status');
+    el.innerHTML = h;
+    document.body.appendChild(el);
+    el.querySelectorAll('canvas[data-portrait]').forEach((cv) => JY.drawPortrait(cv, cv.dataset.portrait, Number(cv.dataset.age) || 20));
+    el.addEventListener('click', endSplit);
+    ui.split = { el, timer: setTimeout(endSplit, 1700) };
+  }
+  function endSplit() {
+    if (!ui.split) return;
+    clearTimeout(ui.split.timer);
+    ui.split.el.remove();
+    ui.split = null;
   }
   function skipToDecision() {
     const { L } = E.get();
@@ -357,7 +382,7 @@
   function start(id) {
     ui.wake = id ? E.startLife(id, wakeOpts()) : E.startRandom();
     ui.screen = 'wake';
-    ui.shown = 0; ui.pending = null; ui.result = null; ui.logAll = false;
+    ui.shown = 0; ui.pending = null; ui.result = null; ui.logAll = false; ui.eras = {}; ui.splitAge = null; ui.mirrorOpen = false; ui.moreOpen = false;
     render();
     window.scrollTo(0, 0);
   }
@@ -379,6 +404,7 @@
   function resume() {
     const { L } = E.get();
     if (!L) return;
+    ui.splitAge = null; ui.eras = {};
     ui.screen = 'life';
     ui.shown = L.log.length;
     ui.result = null;
@@ -454,10 +480,12 @@
     const c = JY.byId[L.cid];
     const before = ui.wake.before || [];
     const age = L.year + 1 - c.born;
+    // 醒来之前的事：手机上先收起，免得要翻过两屏才看到自己是谁
+    const fold = (title, small, body) => '<details class="card fold"' + (PHONE.matches ? '' : ' open') + '><summary><h3>' + title + '</h3><small>' + small + '</small></summary>' + body + '</details>';
     let h = '<div class="wake">';
     if (before.length) {
       const last = before.slice(-14);
-      h += card(esc(t('你醒来之前的{w}', { w: T.world })), esc(t('{n} 件事', { n: before.length })),
+      h += fold(esc(t('你醒来之前的{w}', { w: T.world })), esc(t('{n} 件事', { n: before.length })),
         '<ul class="before">' + last.map((e) => '<li class="' + (e.mod ? 'mod' : '') + '">' + esc(yearText(e.y) + ' · ' + e.t) + '</li>').join('') + '</ul>'
         + (before.length > last.length ? '<p class="empty" style="padding:8px 0 0">' + esc(t('更早的事在{w}大事记里。', { w: T.world })) + '</p>' : ''));
     }
@@ -465,7 +493,7 @@
     if (mine.length) {
       // 醒来之前自己走过的那些年（按原著）
       const ml = mine.slice(-12);
-      h += card(esc(t('醒来之前的你')), esc(t('{n} 件事，照{c}走过', { n: mine.length, c: T.canon })),
+      h += fold(esc(t('醒来之前的你')), esc(t('{n} 件事，照{c}走过', { n: mine.length, c: T.canon })),
         '<ul class="before">' + ml.map((m) => '<li>' + esc(ageText(m.age) + ' · ' + (/岁$/.test(m.t) ? '' : m.t + ' · ') + (m.c ? m.c + '。' : '') + (m.text || '')) + '</li>').join('') + '</ul>');
     }
     h += '<div class="card"><div class="id-body" style="padding:0"><canvas class="px" data-portrait="' + c.id + '" data-age="' + age + '"></canvas><div>'
@@ -475,7 +503,7 @@
       + (c.odds ? '<p class="odds">' + esc(c.odds) + '</p>' : '')
       + (c.fateText ? '<div class="fate-box" style="margin-top:14px"><b>' + esc(T.fateLabel) + '</b>' + esc(c.fateText) + '</div>' : '')
       + '<div style="margin-top:16px">' + SUI.bars.map((x) => lifeBar(x.cls, statName(x.k), L.st[x.k])).join('') + '</div>'
-      + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="b primary big" id="w-begin" data-act="begin">' + esc(T.beginBtn) + '</button></div>'
+      + '<div class="wake-go"><button class="b primary big" id="w-begin" data-act="begin">' + esc(T.beginBtn) + '</button></div>'
       + '</div>';
     // 游戏自己加的卡片（例如江湖一梦的心愿）：sideCards(人物, u) 返回 HTML 片段；醒来页和这一生的名帖下面各放一次
     if (T.sideCards) h += T.sideCards(c, { esc, t, card });
@@ -498,13 +526,17 @@
       + '<small class="pace' + (ui.paused ? ' paused' : '') + '">' + esc(pace) + '</small></div>'
       + '<div class="ctl">'
       + '<button class="b pause-b" id="c-pause" data-act="pause">' + (ui.paused ? '▶ ' + t('继续') : '❚❚ ' + t('暂停')) + '</button>'
+      + '<button class="b speed-one" id="c-speed" data-act="speed" data-v="' + SPEEDS[(SPEEDS.indexOf(ui.speed) + 1) % SPEEDS.length] + '" aria-label="' + esc(t('速度') + ' ' + ui.speed + '×') + '">' + ui.speed + '×</button>'
       + '<span class="speeds" role="group" aria-label="' + esc(t('速度')) + '">' + SPEEDS.map((s) => '<button class="b" id="c-s' + s + '" data-act="speed" data-v="' + s + '" aria-pressed="' + (ui.speed === s) + '">' + s + '×</button>').join('') + '</span>'
       + '<button class="b" id="c-next" data-act="next"' + (showDecision ? ' disabled' : '') + '>' + t('下一抉择') + ' »</button>'
+      // 手机上这一组收进“更多”；电脑上照旧排在顶栏里
+      + '<button class="b more-b" id="c-more" data-act="more" aria-haspopup="true" aria-expanded="' + !!ui.moreOpen + '">' + t('更多') + ' ▾</button>'
+      + '<span class="ctl-rest' + (ui.moreOpen ? ' open' : '') + '">'
       + '<button class="b" id="c-auto" data-act="auto" aria-pressed="' + ui.auto + '">' + t('自动') + '</button>'
       + themeBtn('c-theme') + langBtn('c-lang')
       + feedbackBtn('c-feedback', t('反馈'))
       + '<button class="b" id="c-chron" data-act="drawer">' + esc(T.chronicle) + '</button>'
-      + '<button class="b" id="c-exit" data-act="home">' + t('离开') + '</button>'
+      + '<button class="b" id="c-exit" data-act="home">' + t('离开') + '</button></span>'
       + '</div></div></header>';
 
     h += '<div class="shell' + (T.newsLeft ? ' news-left' : '') + '">';
@@ -547,6 +579,7 @@
     h += '<div class="col center">';
     h += '<div class="card scene"><canvas class="px" id="scene-cv"></canvas><div class="scene-cap">' + esc(scene.cap) + '</div></div>';
     if (ui.result && L.year > ui.result.year + 1) ui.result = null;
+    if (JY.branchView && T.branch) h += JY.branchView.mirrorBar(c, { esc }, ui.mirrorOpen); // 只在手机上显示
     h += focusBar(L, age);   // 只在手机上显示
     h += focusCard(L, c, age); // 电脑上紧贴场景；手机上排到生平后面
     h += logCard(W, L);
@@ -565,6 +598,7 @@
     const isEnc = JY.ENCOUNTERS.includes(n);
     const isPause = JY.PAUSES.includes(n) || (c.arc.pauses || []).includes(n);
     const opts = E.choices(n);
+    const was = JY.branch ? JY.branch.before(n) : -1; // 回到岔口重活时，标出上一次选的那项
     const tag = isPause ? '<span class="tag book">' + esc(T.pauseTag) + '</span>' : isEnc ? '<span class="tag mod">' + esc(T.encTag) + '</span>' : '<span class="tag canon">' + esc([bookOf(c.book).short, T.canonEvent].filter(Boolean).join(' · ')) + '</span>';
     return '<div class="overlay center decide-wrap" data-act="decide-bg"><div class="modal decide' + (isEnc || isPause ? ' enc' : '') + '" role="dialog" aria-modal="true" aria-labelledby="decide-t">'
       + '<div class="decide-meta">' + tag + '<span>' + esc(yearText(G.Y) + ' · ' + ageText(G.age) + ' · ' + G.name(c.id)) + '</span>'
@@ -576,6 +610,7 @@
         let meta = '';
         if (ch.check) meta += '<span>' + esc(statName(ch.check[0]) + ' ' + G.s(ch.check[0]) + ' · ' + t('成功率 {p}%', { p: E.odds(ch.check) })) + '</span>';
         if (!isPause && T.choiceTags !== false) meta += ch.canon ? '<span class="tag canon">' + esc(T.canon) + '</span>' : (ch.dev === 0 ? '' : '<span class="tag mod">' + esc(T.modTag) + '</span>');
+        if (o.i === was) meta += '<span class="tag was">' + t('上一次选的') + '</span>';
         if (ch.fatal) meta += '<span class="tag bad">' + t('命终') + '</span>';
         const hint = ch.hint ? val(ch.hint) : '';
         return '<button class="choice" id="ch-' + k + '" data-act="choose" data-i="' + o.i + '"><span class="t">' + (k + 1) + '. ' + esc(pol(val(ch.t))) + (hint ? '<small class="hint-l">' + esc(hint) + '</small>' : '') + '</span><span class="m">' + meta + '</span></button>';
@@ -646,13 +681,28 @@
 
   function logCard(W, L) {
     const lines = L.log.slice(0, ui.shown).map((e, i) => ({ e, i })).reverse();
-    const shownLines = ui.logAll ? lines : lines.slice(0, 120);
+    // 手机上只摊开最近两年（至少八行），更早的按十年一段收起；电脑上照旧
+    const byEra = PHONE.matches && !ui.logAll;
+    const nowAge = lines.length ? lines[0].e.a : 0;
+    const recent = byEra ? Math.max(8, lines.findIndex((x) => x.e.a < nowAge - 1) < 0 ? lines.length : lines.findIndex((x) => x.e.a < nowAge - 1)) : 0;
+    const shownLines = byEra ? lines.slice(0, recent) : ui.logAll ? lines : lines.slice(0, 120);
+    const row = ({ e, i }, k) => '<li class="k-' + (e.k || 'auto') + (k === 0 ? ' new' : '') + '" data-act="star" data-i="' + i + '"><span class="a">' + esc(ageText(e.a)) + '</span><span class="t">' + esc(e.t) + (e.pre ? ' <i class="pre" title="' + esc(e.pre.map((k) => JY.FLAGS[k] || k).join('；')) + '">' + t('前世所改') + '</i>' : '') + '</span><span class="s">' + (e.star ? '☆' : '') + '</span></li>';
+
     const aliveCount = JY.CHARS.filter((x) => G.alive(x.id)).length;
     let h = '<div class="card log-card"><div class="card-h"><h3>' + t('生平') + '</h3><small>' + t('最新在上 · 点一行加 ☆') + '</small></div>'
       + '<p class="log-note">' + esc(T.random ? t('这是你的第 {n} 世', { n: W.lives.length + 1 }) : t('这是这个{w}里的第 {n} 世 · 此刻{w}上还活着的有名有姓者 {m} 人', { w: T.world, n: W.lives.length + 1, m: aliveCount })) + '</p>'
       + (ui.result ? resultCard() : '') + '<ul class="log">'
-      + shownLines.map(({ e, i }, k) => '<li class="k-' + (e.k || 'auto') + (k === 0 ? ' new' : '') + '" data-act="star" data-i="' + i + '"><span class="a">' + esc(ageText(e.a)) + '</span><span class="t">' + esc(e.t) + (e.pre ? ' <i class="pre" title="' + esc(e.pre.map((k) => JY.FLAGS[k] || k).join('；')) + '">' + t('前世所改') + '</i>' : '') + '</span><span class="s">' + (e.star ? '☆' : '') + '</span></li>').join('')
-      + '</ul>';
+      + shownLines.map(row).join('') + '</ul>';
+    if (byEra) {
+      const eras = [];
+      lines.slice(recent).forEach((x) => { const d = Math.max(0, Math.floor(x.e.a / 10) * 10); if (!eras.length || eras[eras.length - 1].d !== d) eras.push({ d, rows: [] }); eras[eras.length - 1].rows.push(x); });
+      h += eras.map(({ d, rows }) => {
+        const on = !!(ui.eras && ui.eras[d]), hi = rows[0].e.a, lo = Math.max(0, rows[rows.length - 1].e.a), picks = rows.filter((x) => /^(pick|mod|fail)$/.test(x.e.k)).length;
+        return '<button class="era" id="era-' + d + '" data-act="era" data-v="' + d + '" aria-expanded="' + on + '"><b>' + esc(lo === hi ? ageText(hi) : t('{a}–{b} 岁', { a: lo, b: hi })) + '</b><span>' + esc(picks ? t('{n} 件事 · {p} 次抉择', { n: rows.length, p: picks }) : t('{n} 件事', { n: rows.length })) + '</span><i aria-hidden="true">' + (on ? '▴' : '▾') + '</i></button>'
+          + (on ? '<ul class="log">' + rows.map((x) => row(x, 1)).join('') + '</ul>' : '');
+      }).join('');
+      return h + '</div>';
+    }
     if (lines.length > shownLines.length) h += '<button class="b log-more" id="l-all" data-act="logall">' + t('显示全部 {n} 行', { n: lines.length }) + '</button>';
     return h + '</div>';
   }
@@ -714,7 +764,7 @@
     if (!T.endNote || !ui.life) return;
     const text = noteText(value);
     if (text) ui.life.note = text; else delete ui.life.note;
-    const life = E.get().W.lives.find((l) => l.id === ui.life.id && l.born === ui.life.born && l.to === ui.life.to);
+    const life = E.get().W.lives.includes(ui.life) ? ui.life : E.get().W.lives.find((l) => l.id === ui.life.id && l.born === ui.life.born && l.to === ui.life.to);
     if (life && life !== ui.life) { if (text) life.note = text; else delete life.note; }
     E.save();
     const count = document.getElementById('end-note-count');
@@ -739,6 +789,7 @@
       + '<div class="vname">' + esc(l.name) + '</div><div class="yrs">' + esc(T.year + ' ' + l.born + ' — ' + l.to) + '</div>'
       + '<div class="cause">' + esc(t('享年 {n}', { n: age }) + ' · ' + l.cause) + '</div><div class="words">“' + esc(l.words) + '”</div></div>';
     h += '<div class="end-main">';
+    if (T.endFirst) h += T.endFirst(l, { esc, t, card }); // 游戏自己要摆在最前面的一张（例如江湖一梦的名号）
     const recordsStart = h.length;
     h += '<div class="card"><div class="big-num"><div><span>' + t('享年') + '</span><b>' + age + '</b></div><div><span>' + esc(T.devName) + '</span><b>' + l.dev + '%</b></div><div><span>' + t('做过的抉择') + '</span><b>' + mine.length + '</b></div></div></div>';
     // 游戏自己加的卡片（例如十四亿分之一的稀有度、成就、转折线）：endCards(life) 返回 HTML 片段
@@ -968,6 +1019,9 @@
       case 'focus-jump': { const el = document.getElementById('focus-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'star': if (L && L.log[Number(d.i)]) { L.log[Number(d.i)].star = !L.log[Number(d.i)].star; E.save(); render(); } break;
       case 'logall': ui.logAll = true; render(); break;
+      case 'era': ui.eras = Object.assign({}, ui.eras, { [d.v]: !(ui.eras && ui.eras[d.v]) }); render(); break;
+      case 'more': ui.moreOpen = !ui.moreOpen; render(); break;
+      case 'mirror-open': ui.mirrorOpen = !ui.mirrorOpen; render(); break;
       case 'word': finish(Number(d.i)); break;
       case 'review': openReview(); break;
       case 'review-next': reviewNext(); break;
@@ -989,12 +1043,14 @@
       case 'feedback': ui.feedback = { kind: 'story', text: '', ctx: true, msg: '', wasPaused: ui.paused }; ui.paused = true; render(); break;
       case 'fb-close': ui.paused = ui.feedback ? ui.feedback.wasPaused : ui.paused; ui.feedback = null; render(); break;
       case 'fb-kind': case 'fb-gh': case 'fb-copy': case 'fb-send': feedbackAct(a, d); break;
-      default: if (T.onAction) T.onAction(a, d, { start }); break; // 游戏自己的按钮（例如十四亿分之一的“投今天的胎”）
+      default: if (T.onAction) T.onAction(a, d, { start, resume: () => { ui.life = null; ui.review = null; ui.share = null; resume(); window.scrollTo(0, 0); }, render }); break; // 游戏自己的按钮（例如十四亿分之一的“投今天的胎”）
     }
   }
   app.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (ui.focusOpen && !e.target.closest('.fpick-wrap')) { ui.focusOpen = false; if (!el) { render(); return; } }
+    // “更多”：点了里面的一项或别处都收起来
+    if (ui.moreOpen && !(el && el.dataset.act === 'more')) { ui.moreOpen = false; if (!el) { render(); return; } }
     if (!el) return;
     if (el.dataset.act === 'drawer-bg' && e.target !== el) return; // 点抽屉里面不关
     if (el.dataset.act === 'drawer-bg') { ui.drawer = false; render(); return; }
@@ -1019,6 +1075,8 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (ui.split) { e.preventDefault(); endSplit(); return; }
+    if (e.key === 'Escape' && ui.moreOpen) { ui.moreOpen = false; render(); return; }
     if (e.key === 'Escape' && ui.feedback) { act('fb-close'); return; }
     if (ui.review) {
       if (e.key === 'Escape') { closeReview(); return; }
@@ -1050,6 +1108,8 @@
   window.addEventListener('scroll', syncTop, { passive: true });
 
   /* ---------- 启动 ---------- */
+  document.documentElement.classList.add('life-ui'); // 群侠共用样式表但不用这套界面，手机上的新规则只对这里生效
+  if (PHONE.addEventListener) PHONE.addEventListener('change', () => render());
   E.load();
   if (E.get().L) { ui.screen = 'home'; }
   render();

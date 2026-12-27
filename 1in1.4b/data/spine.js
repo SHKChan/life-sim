@@ -70,7 +70,11 @@
       { id: 'm_47_ai', key: 'ai47', map: { hold: 0, learn: 2, out: 1 } },
     ],
   };
+  /* 钱怎么放，一辈子只亲自定一次：头一回定了求稳还是买基金、炒股，后面几次照着同样的风格走，不再停下来问同一件事 */
+  const MONEY = { y_save23: 1, y_money33: 1, m_36_money: { fund: 2, stock: 3 }, f_review45: 1, m_53_money: { fund: 1, stock: 1 } };
+  const settled = (n) => !!MONEY[n.id] && JY.engine.get().L.picks.some((p) => !p.auto && MONEY[p.id]);
   JY.GAME.engine.autoChoice = (n, g, opts) => {
+    if (MONEY[n.id]) { const i = MONEY[n.id][g.recall('investStyle')] || 0; return opts.some((o) => o.i === i) ? i : 0; }
     const rules = FOLLOW[n.id];
     if (!rules) return;
     const picks = JY.engine.get().L.picks || [];
@@ -156,6 +160,9 @@
    *   人生主干（major）总要问；意外带判定或会出人命的，离上一次亲自选的意外隔十二年以上才问；其余自动选。 */
   const big = (n) => (n.choices || []).some((c) => c.check || c.fatal);
   JY.GAME.engine.minor = (n, g) => {
+    if (settled(n)) return true;
+    // 这一世有弟妹那条人情线时，父母照护的分工不再单独停问一次
+    if (n.id === 'e_family_sibling' && g.recall('b1_sib')) return true;
     if (n.major || (n.choices || []).some((c) => c.fatal)) return false;
     // 普通生日可顺其自然；一旦有大额买车选项就必须亲选。
     if (n.id === 'm_40_body' && JY.engine.choices(n).some((o) => o.i === 2)) return false;

@@ -5,7 +5,7 @@
   'use strict';
   const JY = window.JY;
   if (!JY.addScenes) return;
-  const { W, GROUND: G, px, shade, ridge, peaks, ground, water, tree, pine } = JY.pxKit;
+  const { W, H, GROUND: G, px, shade, ridge, peaks, ground, water, tree, pine } = JY.pxKit;
 
   // 天空已经画好：读左上角的颜色判断是不是夜里（夜里窗户亮灯）
   const isNight = (c) => { try { const d = c.getImageData(1, 1, 1, 1).data; return d[0] + d[1] + d[2] < 120; } catch (e) { return false; } };

@@ -48,6 +48,8 @@
 - 一年先推演世界、人物节点和奇遇，再年终结算；UI按时间播放日志。自动小事不计玩家抉择。
 - 可选钩子如 `engine.onFinish/minor/oddsMod/defaultFocus/onFocus`、`endCards/homeCards/sideCards/endNote/endDetailsLabel` 应默认关闭，未配置的游戏行为保持一致。完整参数见代码注释与游戏SPEC。
 
+- 岔路（`share/branch.js` 规则、`share/branchview.js` 画面）：配置 `JY.GAME.branch` 才生效。推演另一条路时会把整套年度流程静默再跑一遍，钩子里的外部副作用只能放在 `onFinish`，或先判断 `JY.branch.simming()`。另存 `<游戏ID>.forks.v1`，可丢弃。
+
 群侠不使用上述年度引擎，格式与检查工具以自己的SPEC为准。
 
 ## 内容与界面硬约束
@@ -81,6 +83,8 @@ node share/tools/simulate.js 1in1.4b 40
 node 1in1.4b/tools/check-update.js
 node 1in1.4b/tools/check-turning.js
 node 1in1.4b/tools/check-echo.js
+node 1in1.4b/tools/check-fork.js 300
+node jianghuyimeng/tools/check-fork.js 20
 node share/tools/simulate.js jianghuyimeng 40
 node qunxia/tools/playtest.js 300
 node tools/build.js
